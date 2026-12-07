@@ -35,20 +35,25 @@ export class TitleScene extends Phaser.Scene {
       const grad = t.context.createLinearGradient(0, 0, 0, t.height);
       grad.addColorStop(0.2, '#fffbe8'); grad.addColorStop(0.55, '#ffd45a'); grad.addColorStop(0.9, '#ff9a3a');
       t.setFill(grad as unknown as string);
+      return t;
     };
     logo(300, l1, 74);
-    logo(394, l2, 112);
+    const big = logo(394, l2, 112);
+    const ornamentOffset = big.width / 2 + 52;
+    this.add.image(cx - ornamentOffset, 390, ART.deco.carrot).setDisplaySize(84, 84);
+    this.add.image(cx + ornamentOffset, 390, ART.deco.clover).setDisplaySize(84, 84);
     this.add.image(cx, 504, ART.ui.banner).setDisplaySize(470, 100);
     text(this, cx, 506, GAME_SUBTITLE, 24, '#4a2e1c', { bold: true });
 
-    // a parade of the cast
+    // 배경의 큰 토끼와 집 사이 언덕에 두 줄로 배치합니다.
     const cast = UNITS.slice(0, 10);
-    const startX = cx - (cast.length - 1) * 47;
     cast.forEach((u, i) => {
-      const x = startX + i * 94, y = 744 + (i % 2) * 64;
-      this.add.image(x, y + 52, 'uix_shadow').setDisplaySize(70, 18).setAlpha(0.8);
-      const img = this.add.image(x, y + 56, ART.unit(u.id)).setOrigin(0.5, ART_ANCHORS.unit.originY).setScale(0.92);
-      this.tweens.add({ targets: img, y: y + 50, duration: 900 + i * 37, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: i * 90 });
+      const row = Math.floor(i / 5);
+      const x = 624 + (i % 5) * 104 + row * 11;
+      const y = 663 + row * 112 + (i % 5) * 3;
+      this.add.image(x, y - 3, 'uix_shadow').setDisplaySize(60, 16).setAlpha(0.8);
+      const img = this.add.image(x, y, ART.unit(u.id)).setOrigin(0.5, ART_ANCHORS.unit.originY).setScale(0.76);
+      this.tweens.add({ targets: img, y: y - 6, duration: 900 + i * 37, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: i * 90 });
     });
 
     // 오른쪽 패널에 난이도와 시작 동작을 모읍니다.

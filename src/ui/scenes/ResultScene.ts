@@ -42,9 +42,11 @@ export class ResultScene extends Phaser.Scene {
     head.setScale(0.4).setAlpha(0);
     this.tweens.add({ targets: head, scale: 1, alpha: 1, duration: 520, ease: 'Back.out' });
     rule(this, cx, 407, 360, 0.9);
-    text(this, cx, 448, win ? '토끼 마을을 지켜냈습니다' : '마을이 함락되었습니다', 26, TXT.cream, { serif: true, stroke: INK_STROKE, strokeThickness: 5 });
+    text(this, cx, 453, win ? '토끼 마을을 지켜냈습니다' : '마을이 함락되었습니다', 32, TXT.main, { serif: true });
 
-    panel(this, summaryX, 138, summaryW, 704);
+    const relicIds = data?.relics ?? [];
+    const statsY = relicIds.length ? 712 : 645;
+    panel(this, summaryX, 138, summaryW, statsY + 57 - 138);
     const rowLeft = summaryX + 48;
     const rowRight = summaryX + summaryW - 48;
     const rows: [string, string, string][] = [
@@ -61,16 +63,15 @@ export class ResultScene extends Phaser.Scene {
       if (i < rows.length - 1) this.add.rectangle(rowLeft, y + 39, rowRight - rowLeft, 2, COL.line, 0.35).setOrigin(0, 0.5);
     });
     rule(this, summaryCenter, 509, 640, 0.75);
-    const relicIds = data?.relics ?? [];
-    const tip = text(this, summaryCenter, 591, relicIds.length ? '' : '획득한 유물 없음', 24, TXT.main, {
+    const tip = text(this, summaryCenter, relicIds.length ? 637 : 565, relicIds.length ? '' : '획득한 유물 없음', 24, TXT.main, {
       bold: true, align: 'center', wordWrap: { width: 678, useAdvancedWrap: true },
     });
     relicIds.forEach((id, i) => {
       const x = summaryCenter + (i - (relicIds.length - 1) / 2) * 66;
-      const img = this.add.image(x, 684, ART.relic(id)).setDisplaySize(56, 56).setInteractive({ useHandCursor: true });
+      const img = this.add.image(x, 561, ART.relic(id)).setDisplaySize(56, 56).setInteractive({ useHandCursor: true });
       img.on('pointerup', () => tip.setText(`${RELIC_BY_ID[id]?.name ?? id} — ${RELIC_BY_ID[id]?.desc ?? ''}`));
     });
-    text(this, summaryCenter, 777, `플레이 ${meta.stats.runs}회 · 승리 ${meta.stats.wins}회 · 최고 웨이브 ${meta.stats.bestWave}`, 24, TXT.main, { bold: true });
+    text(this, summaryCenter, statsY, `플레이 ${meta.stats.runs}회 · 승리 ${meta.stats.wins}회 · 최고 웨이브 ${meta.stats.bestWave}`, 24, TXT.main, { bold: true });
 
     // 마지막 전투에 배치한 토끼를 보여 줍니다.
     const units = (data?.units ?? []).slice(0, 8);

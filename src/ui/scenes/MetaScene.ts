@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_W, GAME_H } from '../../config';
 import { menuBackground } from '../menuBackground';
 import { ART, BLD_ANCHOR, stageFor } from '../../art';
+import { SITE_SIGN_TOP } from '../../art/village';
 import {
   BUILDINGS, BUILDING_BY_ID, RARITY_COLOR, RARITY_LABEL, ROLE_LABEL, UNIT_BY_ID, UPGRADE_BY_ID, buyUpgrade, canBuyUpgrade, saveMeta, synergyOfRole,
   type BuildingDef, type BuildingId, type MetaState, type UpgradeDef,
@@ -15,7 +16,7 @@ const UI_DEPTH = 500;
 const PANEL_X = 1150;
 const PANEL_Y = 124;
 const PANEL_W = 722;
-const PANEL_H = 820;
+const PANEL_H = 786;
 const SHARD_ICON = { x: 1644, y: 57 };
 
 // 건물마다 지도에서 클릭할 위치와 텍스처 배율을 지정합니다.
@@ -29,6 +30,13 @@ const PLOTS: Record<BuildingId, { x: number; y: number; s: number }> = {
   library: { x: 696, y: 780, s: 0.92 },
   bunnySchool: { x: 960, y: 780, s: 0.92 },
 };
+
+function siteSignTop(p: (typeof PLOTS)[BuildingId]) {
+  return {
+    x: p.x + (SITE_SIGN_TOP.x - BLD_ANCHOR.x) * p.s,
+    y: p.y + (SITE_SIGN_TOP.y - BLD_ANCHOR.y) * p.s,
+  };
+}
 
 interface BView {
   def: BuildingDef;
@@ -112,7 +120,7 @@ export class MetaScene extends Phaser.Scene {
     new Button(this, 188, 1005, 280, 72, '돌아가기', {
       skin: 'dark', fontSize: 28, onClick: () => this.scene.start('Title'),
     }).setDepth(UI_DEPTH);
-    new Button(this, 1692, 1005, 360, 72, '게임 시작', {
+    new Button(this, 1712, 1005, 320, 72, '게임 시작', {
       skin: 'gold', fontSize: 32, serif: true, onClick: () => this.scene.start('Game', { difficulty: session.difficulty }),
     }).setDepth(UI_DEPTH);
     this.refreshAll(false);
@@ -149,12 +157,13 @@ export class MetaScene extends Phaser.Scene {
     const aura = this.add.image(p.x, p.y - 100 * p.s, ART.fx2.glow).setTint(0xffe08a).setDisplaySize(300 * p.s, 260 * p.s).setAlpha(0).setDepth(p.y / 10 - 1);
     const img = this.add.image(p.x, p.y, ART.building(def.id, 0)).setOrigin(BLD_ANCHOR.x / 260, BLD_ANCHOR.y / 240).setScale(p.s).setDepth(p.y / 10);
     const plate = this.add.container(p.x, p.y + 22).setDepth(200 + p.y / 10);
-    const badge = this.add.container(p.x + 70 * p.s, p.y - 196 * p.s).setDepth(210 + p.y / 10).setVisible(false);
+    const badge = this.add.container().setDepth(210 + p.y / 10).setVisible(false);
     const bglow = this.add.image(0, 0, ART.fx2.glow).setTint(0x9dff7a).setDisplaySize(74, 74).setAlpha(0.7);
     const bcirc = this.add.circle(0, 0, 20, 0x5fb84a, 1).setStrokeStyle(3, 0x24401a, 1);
     const bicon = this.add.image(0, -1, ART.icon2.up).setDisplaySize(30, 30);
-    badge.add([bglow, bcirc, bicon]);
-    this.tweens.add({ targets: badge, y: badge.y - 8, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    const badgeMark = this.add.container(0, 0, [bglow, bcirc, bicon]);
+    badge.add(badgeMark);
+    this.tweens.add({ targets: badgeMark, y: -5, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.tweens.add({ targets: bglow, alpha: 0.25, duration: 620, yoyo: true, repeat: -1 });
     const hit = this.add.zone(p.x, p.y - 77 * p.s, 240, 250).setDepth(300);
     hit.setInteractive({ useHandCursor: true });
@@ -186,7 +195,14 @@ export class MetaScene extends Phaser.Scene {
   private refreshBuilding(v: BView, meta: MetaState, _animate: boolean) {
     const { lv, max, next } = levelOf(meta, v.def);
     const stage = stageFor(lv, max);
-    if (stage !== v.stage) { v.img.setTexture(ART.building(v.def.id, stage)); v.stage = stage; }
+    if (stage !== v.stage) {
+      v.img.setTexture(ART.building(v.def.id, stage));
+      const p = PLOTS[v.def.id];
+      const sign = siteSignTop(p);
+      if (stage === 0) v.badge.setPosition(sign.x + 40 * p.s, sign.y - 15);
+      else v.badge.setPosition(p.x + 70 * p.s, p.y - 196 * p.s);
+      v.stage = stage;
+    }
     // max-level buildings glow softly
     this.tweens.killTweensOf(v.aura);
     if (lv >= max) { v.aura.setAlpha(0.25); this.tweens.add({ targets: v.aura, alpha: 0.5, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); }
@@ -214,15 +230,14 @@ export class MetaScene extends Phaser.Scene {
     const need = !meta.owned.includes('unseal');
     if (!need) { this.hint?.destroy(); this.hint = null; return; }
     if (this.hint) return;
-    const p = PLOTS.townHall;
-    const c = this.add.container(p.x + 64, p.y - 265 * p.s).setDepth(400);
+    const sign = siteSignTop(PLOTS.townHall);
+    const c = this.add.container(sign.x + 53, sign.y - 58).setDepth(400);
     const t = this.add.text(0, -2, '마을 회관부터 지어 보세요!', style(24, TXT.main, { bold: true }));
     t.setOrigin(0.5);
     const bw = t.width + 36;
     c.add(slice(this, 0, 0, bw, 48, 'panel'));
-    const tail = this.add.triangle(0, 30, -10, 0, 10, 0, 0, 14, 0xfff4dc, 1).setStrokeStyle(2, 0x8a5530, 1);
+    const tail = this.add.triangle(sign.x - c.x, 30, 0, 0, 20, 0, 10, 14, 0xfff4dc, 1).setStrokeStyle(2, 0x8a5530, 1);
     c.add([tail, t]);
-    this.tweens.add({ targets: c, y: c.y - 8, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.hint = c;
   }
 
@@ -357,7 +372,7 @@ export class MetaScene extends Phaser.Scene {
     });
 
     // big build button
-    const by = T + 746;
+    const by = T + PANEL_H - 74;
     const note = s.add.text(PANEL_W / 2, by - 54, '지은 건물의 효과는 다음 게임부터 적용돼요', style(24, TXT.dim, { bold: true })).setOrigin(0.5);
     body.add(note);
     if (!next) {

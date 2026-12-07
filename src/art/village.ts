@@ -13,6 +13,8 @@ const INK = P3.ink;
 export const BLD_W = 260, BLD_H = 240;
 /** Ground line / center of the building textures. */
 export const BLD_ANCHOR = { x: 130, y: 224 };
+// 레벨 0 공사 표지판의 가로 중심과 상단입니다.
+export const SITE_SIGN_TOP = { x: 118, y: 82 };
 export type BuildingStage = 0 | 1 | 2 | 3;
 export const VILLAGE_BUILDINGS = ['townHall', 'carrotBarn', 'fence', 'trainingYard', 'market', 'cloverShrine', 'library', 'bunnySchool'] as const;
 
@@ -222,9 +224,9 @@ function site(c: Ctx, id: string): void {
   c.beginPath(); c.moveTo(60, gy - 4); c.quadraticCurveTo(54, gy - 22, 64, gy - 26); c.lineTo(72, gy - 26); c.quadraticCurveTo(80, gy - 22, 76, gy - 4); c.closePath(); fs(c, '#d9c09a', 1.8);
   c.beginPath(); c.moveTo(62, gy - 24); c.lineTo(74, gy - 24); st(c, 2, '#8a5530');
   // sign post with the emblem
-  const sx = 118;
+  const sx = SITE_SIGN_TOP.x;
   c.beginPath(); c.rect(sx - 3.5, gy - 92, 7, 84); fs(c, vg(c, gy - 92, gy, '#b87a44'), 2);
-  emblemSign(c, sx, gy - 108, 70, 52, (x, y, s) => EMBLEM[id]?.(c, x, y, s), '#f6d29e');
+  emblemSign(c, sx, SITE_SIGN_TOP.y + 26, 70, 52, (x, y, s) => EMBLEM[id]?.(c, x, y, s), '#f6d29e');
   // "under construction" hammer leaning on the post
   c.save(); c.translate(sx + 16, gy - 14); c.rotate(0.4);
   c.beginPath(); rrect(c, -2.5, -30, 5, 30, 2); fs(c, '#b87a44', 1.6);
