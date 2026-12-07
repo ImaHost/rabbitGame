@@ -17,6 +17,8 @@ export interface Tuning {
   INTEREST_PER: number;
   INTEREST_MAX: number;
   ELITE_GOLD: number;
+  KILL_GOLD_EVERY: number;
+  KILL_GOLD: number;
   BOSS_GOLD: number;
   DICE_COUNT: number;
   DIE_REROLL_COSTS: number[];

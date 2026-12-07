@@ -28,91 +28,59 @@ function nail(c: Ctx, x: number, y: number, r = 2.6): void {
   c.fillStyle = g; c.fill();
 }
 
-/** ui_panel 96×96 (slice 24): rounded wooden frame (light bevel) around cream parchment, brass nails at the corners. */
+// ---- v0.9 "cozy storybook" kit (player redesign guide): cream paper panels with a light wooden rim,
+// soft shadows, chunky rounded pastel buttons, dark-brown text. No gloss, no nails, no heavy ink.
+// Palette: Cream Beige #FFF2D9, Milk Brown #B98758, Forest Green #B9D69A, Pastel Pink #F2B8C4,
+// Butter Yellow #F5D98D, Soft Mint #B8DCCB, Coral Red #E9897C, Dark Brown #76543C.
+const RIM = '#B98758', RIM_HI = '#D9AE80', RIM_LO = '#96693F';
+
+/** ui_panel 96×96 (slice 24): cream paper with a light wooden rim and a shallow inner shadow. */
 export function drawPanel(c: Ctx, w = 96, h = 96): void {
   const r = 16;
-  // drop shadow lip
-  c.beginPath(); rrect(c, 0.5, 2, w - 1, h - 2, r); c.fillStyle = rgba(P3.inkDeep, 0.45); c.fill();
-  // ink outline
-  c.beginPath(); rrect(c, 0, 0, w, h - 2, r); c.fillStyle = P3.ink; c.fill();
-  // wood band
-  c.beginPath(); rrect(c, 1.5, 1.5, w - 3, h - 5, r - 1.5);
-  c.fillStyle = lin(c, 0, 0, 0, h, [[0, '#e2ae74'], [0.08, P3.wood0], [0.5, P3.wood1], [1, '#94592f']]); c.fill();
-  // wood band top highlight
-  c.beginPath(); rrect(c, 3, 2.5, w - 6, h - 8, r - 3); c.strokeStyle = rgba('#ffe6bf', 0.55); c.lineWidth = 1; c.stroke();
-  // parchment body (inset 8)
-  const bx = 8, by = 8, bw = w - 16, bh = h - 18, br = 9;
-  c.beginPath(); rrect(c, bx - 1.5, by - 1.5, bw + 3, bh + 3, br + 1.5); c.fillStyle = '#6e4120'; c.fill();
-  c.beginPath(); rrect(c, bx, by, bw, bh, br);
-  c.fillStyle = lin(c, 0, by, 0, by + bh, [[0, P3.parch0], [0.6, '#fbedd2'], [1, P3.parch1]]); c.fill();
-  innerShadow(c, bx, by, bw, bh, br, 6, 0.35);
-  // corner nails (inside the 24px corner insets)
-  for (const [x, y] of [[8, 8], [w - 8, 8], [8, h - 10], [w - 8, h - 10]] as [number, number][]) nail(c, x, y, 2.4);
+  c.beginPath(); rrect(c, 1, 4, w - 2, h - 4, r); c.fillStyle = rgba('#76543C', 0.22); c.fill();     // soft drop shadow
+  c.beginPath(); rrect(c, 0, 0, w, h - 3, r); c.fillStyle = RIM_LO; c.fill();
+  c.beginPath(); rrect(c, 1, 1, w - 2, h - 5, r - 1); c.fillStyle = lin(c, 0, 0, 0, h, [[0, RIM_HI], [0.5, RIM], [1, RIM]]); c.fill();
+  c.beginPath(); rrect(c, 5, 5, w - 10, h - 13, r - 5); c.fillStyle = '#FFF2D9'; c.fill();
+  innerShadow(c, 5, 5, w - 10, h - 13, r - 5, 4, 0.2, '#76543C');
 }
 
-/** ui_inset 64×64 (slice 16): recessed tan parchment slot with a soft top inner shadow and a light bottom lip. */
+/** ui_inset 64×64 (slice 16): rounded slot, a little darker than the panel, shallow inner shadow. */
 export function drawInset(c: Ctx, w = 64, h = 64): void {
-  const r = 11;
-  // light lip at the bottom (outside)
-  c.beginPath(); rrect(c, 0, 1.5, w, h - 1.5, r); c.fillStyle = rgba('#fffaf0', 0.75); c.fill();
-  // brown hairline
-  c.beginPath(); rrect(c, 0, 0, w, h - 1.5, r); c.fillStyle = '#a77a4c'; c.fill();
-  // recess
-  c.beginPath(); rrect(c, 1.5, 1.5, w - 3, h - 4.5, r - 1.5);
-  c.fillStyle = lin(c, 0, 0, 0, h, [[0, '#dcbd8a'], [0.35, '#e8cf9f'], [1, '#efdbb2']]); c.fill();
-  innerShadow(c, 1.5, 1.5, w - 3, h - 4.5, r - 1.5, 6, 0.45, '#6e4120');
+  const r = 12;
+  c.beginPath(); rrect(c, 0, 0, w, h, r); c.fillStyle = '#D9BE94'; c.fill();
+  c.beginPath(); rrect(c, 1.5, 1.5, w - 3, h - 3, r - 1.5); c.fillStyle = '#F3E3C4'; c.fill();
+  innerShadow(c, 1.5, 1.5, w - 3, h - 3, r - 1.5, 4, 0.22, '#76543C');
 }
 
-const BTN: Record<ButtonKind, { body: [number, string][]; lip: string; hi: number; line: string; spot?: string }> = {
-  // carrot / honey: primary
-  gold: { body: [[0, '#ffe38a'], [0.45, '#ffc444'], [0.55, '#ffad38'], [1, '#f08a22']], lip: '#b4561a', hi: 0.7, line: P3.inkDeep },
-  // warm wood: secondary
-  dark: { body: [[0, '#e0aa70'], [0.45, '#c48a52'], [0.55, '#b67c46'], [1, '#9a6234']], lip: '#64391b', hi: 0.45, line: P3.inkDeep },
-  // leaf green: special
-  arcane: { body: [[0, '#a6e27a'], [0.45, '#72c04c'], [0.55, '#5eae3e'], [1, '#43902f']], lip: '#2a5e22', hi: 0.55, line: '#24401a' },
+const BTN: Record<ButtonKind, { body: [number, string][]; lip: string; rim: string }> = {
+  gold: { body: [[0, '#FBE6A6'], [1, '#F5D98D']], lip: '#D9B45E', rim: '#C09A48' },      // butter yellow: primary / buy / reward
+  dark: { body: [[0, '#F4E4C6'], [1, '#EAD4AE']], lip: '#CDAE80', rim: '#B98758' },      // beige: secondary / lock
+  arcane: { body: [[0, '#D3E9F6'], [1, '#BFDDF0']], lip: '#93BDD8', rim: '#7FA9C4' },    // soft sky: refresh / guide
 };
 
-/** ui_btn_* 120×56 (slice 16): chunky rounded candy button with an ink outline, a 3D bottom lip and a gloss. */
+/** ui_btn_* 120×56 (slice 16): chunky rounded pastel button, light rim, soft shadow, small lip. */
 export function drawButton(c: Ctx, kind: ButtonKind, w = 120, h = 56): void {
   const s = BTN[kind];
-  const r = 14;
-  // outline + lip
-  c.beginPath(); rrect(c, 0, 0, w, h, r); c.fillStyle = s.line; c.fill();
-  c.beginPath(); rrect(c, 2, 2, w - 4, h - 4, r - 2); c.fillStyle = s.lip; c.fill();
-  // body (sits 5 px above the bottom → visible lip)
-  c.beginPath(); rrect(c, 2, 2, w - 4, h - 9, r - 2);
-  c.fillStyle = lin(c, 0, 2, 0, h - 7, s.body); c.fill();
-  if (kind === 'dark') {
-    c.save(); c.beginPath(); rrect(c, 2, 2, w - 4, h - 9, r - 2); c.clip();
-    woodGrain(c, 2, 6, w - 4, h - 14, 77, '#5c3519', 0.18);
-    c.restore();
-  }
-  // gloss: soft band on the upper half, pill highlight in the top-left corner
-  c.save();
-  c.beginPath(); rrect(c, 2, 2, w - 4, h - 9, r - 2); c.clip();
-  c.fillStyle = lin(c, 0, 2, 0, h * 0.46, [[0, rgba('#ffffff', s.hi * 0.55)], [1, rgba('#ffffff', 0)]]);
-  c.beginPath(); rrect(c, 5, 4, w - 10, h * 0.42, r - 5); c.fill();
-  c.restore();
-  c.beginPath(); rrect(c, 8, 5.5, 14, 4.5, 2.2); c.fillStyle = rgba('#ffffff', s.hi); c.fill();
-  c.beginPath(); c.arc(26, 7.8, 2, 0, Math.PI * 2); c.fillStyle = rgba('#ffffff', s.hi * 0.8); c.fill();
-  // bottom inner shade line above the lip
-  c.fillStyle = rgba('#000000', 0.12); c.fillRect(r, h - 9, w - 2 * r, 1.5);
+  const r = 15;
+  c.beginPath(); rrect(c, 1, 4, w - 2, h - 4, r); c.fillStyle = rgba('#76543C', 0.25); c.fill();
+  c.beginPath(); rrect(c, 0, 0, w, h - 2, r); c.fillStyle = s.rim; c.fill();
+  c.beginPath(); rrect(c, 2, 2, w - 4, h - 6, r - 2); c.fillStyle = s.lip; c.fill();
+  c.beginPath(); rrect(c, 2, 2, w - 4, h - 10, r - 2); c.fillStyle = lin(c, 0, 2, 0, h - 8, s.body); c.fill();
+  c.fillStyle = rgba('#ffffff', 0.5); c.fillRect(r, 4.5, w - 2 * r, 2);
 }
 
-const CHIP: Record<ChipKind, { body: [number, string][]; line: string; lip: string }> = {
-  normal: { body: [[0, '#fff8e6'], [1, '#eedab0']], line: P3.ink, lip: '#b08050' },
-  elite: { body: [[0, '#fff0a8'], [1, '#ffc444']], line: '#6a3a0e', lip: '#c0761c' },
-  boss: { body: [[0, '#ff8a8a'], [1, '#d23a48']], line: '#5a1420', lip: '#8a1e2c' },
+const CHIP: Record<ChipKind, { body: string; line: string }> = {
+  normal: { body: '#FFF2D9', line: RIM },
+  elite: { body: '#F5D98D', line: '#C09A48' },
+  boss: { body: '#E9897C', line: '#B45F54' },
 };
 
-/** ui_chip* 64×32 (slice 12): rounded sticker tag with outline and lip. */
+/** ui_chip* 64×32 (slice 12): small rounded tag. */
 export function drawChip(c: Ctx, kind: ChipKind, w = 64, h = 32): void {
   const s = CHIP[kind];
-  const r = 10;
+  const r = 11;
   c.beginPath(); rrect(c, 0, 0, w, h, r); c.fillStyle = s.line; c.fill();
-  c.beginPath(); rrect(c, 1.5, 1.5, w - 3, h - 3, r - 1.5); c.fillStyle = s.lip; c.fill();
-  c.beginPath(); rrect(c, 1.5, 1.5, w - 3, h - 5.5, r - 1.5); c.fillStyle = lin(c, 0, 1, 0, h - 4, s.body); c.fill();
-  c.fillStyle = rgba('#ffffff', 0.55); c.fillRect(r, 3.5, w - 2 * r, 1.4);
+  c.beginPath(); rrect(c, 2, 2, w - 4, h - 4, r - 2); c.fillStyle = s.body; c.fill();
 }
 
 /** ui_banner 560×120: cream scroll band with leaf-green swallowtail ribbon ends, a clover crest on top.

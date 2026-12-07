@@ -6,9 +6,9 @@ import { Bar } from '../widgets';
 import { CELL } from './layout';
 
 // 80 px cells (v0.6). Sprite is 128 px; feet sit FEET_Y below the cell center.
-const BOARD_SCALE = 0.48;   // unit_hd textures are 256 px
+const BOARD_SCALE = 0.45;   // unit_hd textures are 256 px
 const BENCH_SCALE = 0.25;
-const FEET_Y = 34;
+const FEET_Y = 32;
 const BENCH_FEET_Y = 28;
 /** Item tier colors for the little badges (leaf / sky / honey). */
 const TIER_COL: Record<number, number> = { 1: 0x7ac85a, 2: 0x5fb4e8, 3: 0xf3b42a };
@@ -230,7 +230,7 @@ export class EnemyView extends Phaser.GameObjects.Container {
     this.jitter = queueJitter(uid);
     // EnemyInstance.scale is documented as the render scale; fall back to def.scale × elite.
     const mul = e.scale && e.scale > 0 ? e.scale : (def?.scale ?? 1) * (e.elite ? C.ELITE_SCALE : 1);
-    const s = 0.42 * mul; // enemy_hd textures are 224 px
+    const s = 0.39 * mul; // enemy_hd textures are 224 px
     this.size = 224 * s;
     // ground shadows are baked into enemy art; flyers get an extra soft one on the ground
     this.shadow = scene.add.image(0, this.size * 0.4 + 6, 'uix_shadow').setDisplaySize(this.size * 0.7, this.size * 0.2).setAlpha(0.45).setVisible(this.flying);
@@ -265,9 +265,14 @@ export class EnemyView extends Phaser.GameObjects.Container {
     }
   }
 
+  private emergeT = 0;
+  /** Spawned at the cave mouth: approach the lane slowly for a moment (small, then full size). */
+  emerge() { this.emergeT = 0.7; this.setScale(0.55); }
+
   step(dt: number, frozen: boolean) {
     if (this.dying) return;
-    const k = 1 - Math.exp(-dt * 14);
+    if (this.emergeT > 0) { this.emergeT -= dt; this.setScale(Math.min(1, this.scaleX + dt * 0.9)); if (this.emergeT <= 0) this.setScale(1); }
+    const k = 1 - Math.exp(-dt * (this.emergeT > 0 ? 4.5 : 14));
     this.x += (this.tx - this.x) * k;
     this.y += (this.ty - this.y) * k;
     if (!frozen) this.t += dt;

@@ -7,7 +7,7 @@ import {
 import { TXT, INK_STROKE, deepen, style, text } from '../theme';
 import { Button, Toaster, slice } from '../widgets';
 import { getMeta, session } from '../session';
-import { BASE, BENCH, BOARD, BW, BX, CELL, CELL_W, DICE, FIELD, H, RIGHT, SHOP, W, ZONE, benchSlots, cellAt, cellCenter, fieldX, fieldY, shopCardX, shopCardY } from '../game/layout';
+import { BASE, BENCH, BOARD, CAVE, BW, BX, CELL, CELL_W, DICE, FIELD, H, RIGHT, SHOP, W, ZONE, benchSlots, cellAt, cellCenter, fieldX, fieldY, shopCardX, shopCardY } from '../game/layout';
 import { BOARD_MID_X, BOARD_MID_Y, Fx } from '../game/fx';
 import { EnemyView, UnitView } from '../game/views';
 import { ActionBar, BenchFrame, DiceTray, FieldFrame, ITEM_TIER_COL, ITEM_TIER_LABEL, ShopPanel, TopBar, comboReward, itemStatText, type BagToken, type HudActions } from '../game/hud';
@@ -364,7 +364,9 @@ export class GameScene extends Phaser.Scene {
       let v = this.enemyViews.get(e.uid);
       if (!v) {
         v = new EnemyView(this, e.uid, e);
-        v.setPosition(fieldX(e.y), fieldY(e.lane) + v.jitter * 0.8);
+        // painted scene: fresh spawns run out of the cave mouth to the start of their lane
+        if (this.textures.exists('wcsrc_bg_scene') && e.y < -3) { v.setPosition(CAVE.x, CAVE.y); v.emerge(); }
+        else v.setPosition(fieldX(e.y), fieldY(e.lane) + v.jitter * 0.8);
         this.enemyViews.set(e.uid, v);
       }
       // py(y) = 296 + (y + 0.5) × 80; queued enemies get a small stable x offset so they don't merge into one blob
@@ -410,6 +412,7 @@ export class GameScene extends Phaser.Scene {
       case 'enemyAttack': sfx.hit(); break;
       case 'skill': sfx.skill(); break;
       case 'enemyDied': sfx.enemyDie(); break;
+      case 'killGold': sfx.coin(); break;
       case 'baseHit': sfx.baseHit(); break;
       case 'waveCleared': sfx.waveClear(); break;
       case 'runEnd': if (e.cleared) sfx.victory(); else sfx.defeat(); break;
@@ -544,6 +547,23 @@ export class GameScene extends Phaser.Scene {
       case 'heal': {
         const p = this.unitPos(e.uid);
         if (p) { fx.floatText(p.x, p.y - 30, `+${Math.round(e.amount)}`, '#7dffa8', 22, 40, 800); fx.sparkles(p.x, p.y, 0x9dffb8, 4); }
+        break;
+      }
+      case 'killGold': {
+        // a carrot coin pops out of the fallen enemy and flies to the gold counter
+        const x = fieldX(e.y), y = fieldY(e.x);
+        const to = this.top.goldIconPos;
+        this.top.holdGold(520);
+        const c = this.add.image(x, y, ART.icon.gold).setDisplaySize(34, 34).setDepth(405);
+        this.tweens.add({ targets: c, y: y - 46, duration: 180, ease: 'Quad.out', onComplete: () => {
+          this.tweens.add({ targets: c, x: to.x, y: to.y, displayWidth: 22, displayHeight: 22, duration: 340, ease: 'Cubic.in', onComplete: () => c.destroy() });
+        } });
+        fx.floatText(x, y - 40, `+${e.gold}`, TXT.gold, 22, 30, 600);
+        break;
+      }
+      case 'reinforced': {
+        const v = this.unitViews.get(e.uid);
+        if (v) { v.pop(); fx.ring(v.tx, v.ty + 20, 0xffe08a, 16, 70, 380, 4); fx.floatText(v.tx, v.ty - 70, '지원 투입!', '#fff0a8', 22, 30, 800); }
         break;
       }
       case 'enemyDied': {
@@ -793,7 +813,7 @@ export class GameScene extends Phaser.Scene {
     if (st.phase !== this.lastPhase) {
       const prev = this.lastPhase;
       this.lastPhase = st.phase;
-      if (st.phase !== 'prep') { this.cancelDrag(); this.odds.close(); this.guide.close(); this.hideItemTip(); }
+      if (st.phase !== 'prep') { this.cancelDrag(); this.guide.close(); this.hideItemTip(); }
       if (st.phase === 'prep' && prev && prev !== 'prep') {
         this.flushDamage(true);
         this.fx.banner('준비 단계', TXT.gold, 40, 600, BOARD_MID_Y + 20);
@@ -862,7 +882,9 @@ export class GameScene extends Phaser.Scene {
     const st = this.ctl.getState();
     if (!d.dragging) {
       if (Math.hypot(p.worldX - d.sx, p.worldY - d.sy) < 12) return;
-      if (st.phase !== 'prep') { this.drag = null; return; }
+      // v0.9: during the wave only bench units can be dragged (reinforce an empty cell, rearrange, sell)
+      const du = st.units.find(x => x.uid === d.uid);
+      if (st.phase !== 'prep' && !(st.phase === 'battle' && du?.pos.kind === 'bench')) { this.drag = null; return; }
       d.dragging = true;
       d.view.dragging = true;
       d.view.setDepth(600);
@@ -890,11 +912,11 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.endDragVisual(d);
-    if (!u || st.phase !== 'prep') return;
+    if (!u || (st.phase !== 'prep' && st.phase !== 'battle')) return;
     const tgt = this.dropTarget(u, p.worldX, p.worldY, st);
     if (!tgt) return;
     if (tgt.kind === 'sell') { this.sellUnit(u.uid); return; }
-    if (samePos(tgt.pos, u.pos)) return;
+    if (samePos(tgt.pos, u.pos) || tgt.mode === 'bad') return;
     this.act(c => c.move(u.uid, tgt.pos));
   }
 
@@ -1027,7 +1049,7 @@ export class GameScene extends Phaser.Scene {
 
   private dropMode(u: UnitInstance, to: Pos, st: Readonly<RunSnapshot>): 'ok' | 'swap' | 'bad' {
     const occ = st.units.find(o => o.uid !== u.uid && samePos(o.pos, to));
-    if (occ) return 'swap';
+    if (occ) return st.phase === 'battle' && to.kind === 'board' ? 'bad' : 'swap';
     if (to.kind === 'board' && u.pos.kind === 'bench') {
       const onBoard = st.units.filter(o => o.pos.kind === 'board').length;
       if (onBoard >= st.deployCap) return 'bad';

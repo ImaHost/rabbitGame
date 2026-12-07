@@ -1,0 +1,7 @@
+{
+ "name": "wc-scene-aw",
+ "prompt": "a very wide panoramic storybook battlefield seen from a high three-quarter angle, one continuous scene: on the far LEFT edge a tiny cozy bunny village of round thatched cottages with carrot chimneys behind a low wooden picket fence, taking only the left tenth of the picture; the whole MIDDLE is a huge completely flat empty open grass meadow with soft even green grass, a few tiny flowers and clover, nothing else on it, no paths, no hills; on the far RIGHT edge a dark rocky cliff covered with twisted roots and dark pine trees, with one enormous black cave mouth like a dungeon entrance that is as tall as the whole meadow, jagged stone teeth around it and two small glowing lanterns, taking only the right eighth of the picture; the meadow gets slightly darker and more shadowed near the cave; warm afternoon light, flat 2D hand-drawn illustration, soft watercolor and colored pencil on paper texture, thin warm brown ink outlines, muted pastel colors, simple soft shading, storybook picture book style, NOT 3D, not a render, no text, no signature, no watermark, no characters, no animals",
+ "aspect_ratio": "21:9",
+ "n": 4,
+ "model": "image-01"
+}

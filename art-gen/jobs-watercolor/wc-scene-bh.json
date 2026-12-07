@@ -1,0 +1,7 @@
+{
+ "name": "wc-scene-bh",
+ "prompt": "ultra wide game background, top-down angled view of a flat rectangular grass field that fills the picture, painted as one scene: left side: a row of small round bunny cottages with thatched roofs and a wooden fence running from top to bottom along the left edge; center: empty flat grass meadow, plain and calm, tiny flowers, no objects, no roads; right side: a wall of dark forest and grey rocks running from top to bottom along the right edge with a giant dark cave opening in the middle of it, the cave is very tall, black inside, spooky but cute, roots and stone teeth, small lanterns; soft shadows from the forest fall onto the grass on the right; flat 2D hand-drawn illustration, soft watercolor and colored pencil on paper texture, thin warm brown ink outlines, muted pastel colors, simple soft shading, storybook picture book style, NOT 3D, not a render, no text, no signature, no watermark, no characters, no animals",
+ "aspect_ratio": "16:9",
+ "n": 4,
+ "model": "image-01"
+}

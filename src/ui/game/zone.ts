@@ -3,13 +3,13 @@ import { ART } from '../../art';
 import { ENEMY_BY_ID, LANES, wavePreview, type LanePreview, type LanePreviewItem, type RunSnapshot } from '../../game';
 import { TXT, INK_STROKE, style, text } from '../theme';
 import { slice } from '../widgets';
-import { CELL, FIELD, GATE, W, ZONE, fieldY } from './layout';
+import { CAVE, CELL, FIELD, GATE, W, ZONE, fieldY } from './layout';
 
 const ZONE_DEPTH = 8;
 // v0.8 landscape: the approach rows are the strip x 1210..1600 in front of the dungeon gate.
 // Prep: each lane shows its coming enemies as a row of chips (gate side → board side: chips, total, arrow).
 const CHIP_W = 74, CHIP_H = 26, CHIP_GAP = 4, BOSS_H = 56;
-const CHIPS_RIGHT = ZONE.x1 - 150;      // chips are laid out leftwards from here
+const CHIPS_RIGHT = ZONE.x1 - 24;      // chips are laid out leftwards from here
 const TOTAL_X = ZONE.x0 + 70;          // lane total
 const ARROW_X = ZONE.x0 + 28;          // arrow pointing left, toward the board
 const MAX_CHIPS = 3;
@@ -34,10 +34,38 @@ export class EnemyZone {
 
   constructor(private scene: Phaser.Scene, private onLaneInfo: (lane: number, msg: string) => void) {
     const s = scene;
-    // ---- the dungeon gate: big, dark, drawn above the enemies so they step out of its mouth
-    this.gateGlow = s.add.image(GATE.cx - 60, GATE.cy, ART.fx2.glow).setTint(0x8a3cff).setBlendMode(Phaser.BlendModes.ADD)
-      .setDisplaySize(520, 760).setAlpha(0.22).setDepth(3);
-    s.tweens.add({ targets: this.gateGlow, alpha: 0.4, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    // ---- where the enemies come from. Painted scene: the cave is in the picture, only a faint glow pulses
+    // in its mouth. Otherwise draw a gate.
+    const painted = s.textures.exists('wcsrc_bg_scene');
+    this.gateGlow = s.add.image(painted ? CAVE.x : GATE.cx - 60, painted ? CAVE.y : GATE.cy, ART.fx2.glow).setTint(0x8a3cff).setBlendMode(Phaser.BlendModes.ADD)
+      .setDisplaySize(painted ? 150 : 520, painted ? 170 : 760).setAlpha(0.18).setDepth(3);
+    s.tweens.add({ targets: this.gateGlow, alpha: 0.38, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    if (!painted) this.drawGate();
+    this.caption = text(s, (ZONE.x0 + ZONE.x1) / 2, FIELD.y0 + 30, '', 18, TXT.honey, { bold: true, stroke: INK_STROKE, strokeThickness: 4 })
+      .setDepth(ZONE_DEPTH + 1);
+    this.chips = s.add.container(0, 0).setDepth(ZONE_DEPTH);
+    for (let l = 0; l < LANES; l++) {
+      const y = fieldY(l);
+      const glow = s.add.image(ARROW_X + 2, y, ART.fx2.glow).setDisplaySize(64, 64).setTint(0xffa040)
+        .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(ZONE_DEPTH - 1);
+      const arrow = s.add.image(ARROW_X, y, ART.ui.arrowDown).setDisplaySize(30, 42).setAngle(90).setAlpha(0).setDepth(ZONE_DEPTH);
+      const total = text(s, TOTAL_X, y, '', 24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 5 }).setDepth(ZONE_DEPTH + 1);
+      s.tweens.add({ targets: arrow, x: ARROW_X - 6, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: l * 90 });
+      this.lanes.push({ arrow, glow, total, base: 0 });
+      // tap a lane → names toast (only when the press also started here, so drops don't trigger it)
+      const hit = s.add.zone((ZONE.x0 + ZONE.x1) / 2, y, ZONE.x1 - ZONE.x0, CELL).setDepth(ZONE_DEPTH + 2);
+      hit.setInteractive({ useHandCursor: true });
+      hit.on('pointerdown', () => { this.pressedLane = l; });
+      hit.on('pointerout', () => { if (this.pressedLane === l) this.pressedLane = -1; });
+      hit.on('pointerup', () => {
+        const was = this.pressedLane === l; this.pressedLane = -1;
+        if (was) this.tapLane(l);
+      });
+    }
+  }
+
+  private drawGate() {
+    const s = this.scene;
     if (s.textures.exists('wcsrc_gate_dungeon')) {
       // front-facing arch behind the enemies: they spawn inside the dark mouth and walk out
       const im = s.add.image(GATE.cx - 120, GATE.cy + 6, 'wcsrc_gate_dungeon').setDepth(3);
@@ -67,27 +95,6 @@ export class EnemyZone {
       }
     }
     text(s, GATE.cx - 120, FIELD.y0 + 24, '던전 입구', 20, '#e6dcff', { serif: true, stroke: '#1a1026', strokeThickness: 5 }).setDepth(42);
-    this.caption = text(s, (ZONE.x0 + ZONE.x1) / 2, FIELD.y0 + 30, '', 18, TXT.honey, { bold: true, stroke: INK_STROKE, strokeThickness: 4 })
-      .setDepth(ZONE_DEPTH + 1);
-    this.chips = s.add.container(0, 0).setDepth(ZONE_DEPTH);
-    for (let l = 0; l < LANES; l++) {
-      const y = fieldY(l);
-      const glow = s.add.image(ARROW_X + 2, y, ART.fx2.glow).setDisplaySize(64, 64).setTint(0xffa040)
-        .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(ZONE_DEPTH - 1);
-      const arrow = s.add.image(ARROW_X, y, ART.ui.arrowDown).setDisplaySize(30, 42).setAngle(90).setAlpha(0).setDepth(ZONE_DEPTH);
-      const total = text(s, TOTAL_X, y, '', 24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 5 }).setDepth(ZONE_DEPTH + 1);
-      s.tweens.add({ targets: arrow, x: ARROW_X - 6, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: l * 90 });
-      this.lanes.push({ arrow, glow, total, base: 0 });
-      // tap a lane → names toast (only when the press also started here, so drops don't trigger it)
-      const hit = s.add.zone((ZONE.x0 + ZONE.x1) / 2, y, ZONE.x1 - ZONE.x0, CELL).setDepth(ZONE_DEPTH + 2);
-      hit.setInteractive({ useHandCursor: true });
-      hit.on('pointerdown', () => { this.pressedLane = l; });
-      hit.on('pointerout', () => { if (this.pressedLane === l) this.pressedLane = -1; });
-      hit.on('pointerup', () => {
-        const was = this.pressedLane === l; this.pressedLane = -1;
-        if (was) this.tapLane(l);
-      });
-    }
   }
 
   update(st: Readonly<RunSnapshot>) {

@@ -373,7 +373,8 @@ describe('v0.6 items', () => {
     expect(of(ev, 'itemEquipped').length).toBe(3);
     r.debugStartBattle([]);
     expect(r.equipItem(extra.uid, u.uid)).toEqual({ ok: false, reason: MSG.notPrep });
-    expect(r.buyItem()).toEqual({ ok: false, reason: MSG.notPrep });
+    // v0.9: the shop stays open during the wave (equipping is still prep-only)
+    expect((r.buyItem() as { reason?: string }).reason).not.toBe(MSG.notPrep);
   });
   it('item stats: block, crit on magic units, aspd × synergy, mana; kept through prep recompute', () => {
     const r = mkRun(TANKY);

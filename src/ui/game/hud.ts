@@ -68,28 +68,25 @@ export class TopBar {
   private goldHoldUntil = 0;
   /** Delay the gold counter (so dice coins can fly in before the number changes). */
   holdGold(ms: number) { this.goldHoldUntil = Math.max(this.goldHoldUntil, this.scene.time.now + ms); }
-  get goldIconPos() { return { x: 1010, y: 28 }; }
+  get goldIconPos() { return { x: 1000, y: 28 }; }
 
   constructor(private scene: Phaser.Scene, private fx: Fx) {
     const s = scene;
     // wooden plank bar
-    const g = s.add.graphics().setDepth(HUD_DEPTH);
-    g.fillGradientStyle(0xc48a52, 0xc48a52, 0x8a5530, 0x8a5530, 1).fillRect(0, TOP.y0, W, TOP.y1 - TOP.y0);
-    g.fillStyle(0xe8b47a, 1).fillRect(0, TOP.y0, W, 2);
-    g.lineStyle(1, 0x5c3519, 0.35).lineBetween(0, 19, W, 19).lineBetween(0, 38, W, 38);
-    g.fillStyle(0x4a2c1a, 1).fillRect(0, TOP.y1 - 3, W, 3);
-    g.fillStyle(0x3a2214, 0.35).fillRect(0, TOP.y1, W, 3);
-    for (const x of [8, 480, 960, 1440, 1912]) { g.fillStyle(0x5c3519, 1).fillCircle(x, 10, 2.2).fillCircle(x, 45, 2.2); }
-    this.wave = text(s, 18, 28, '', 26, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }).setOrigin(0, 0.5).setDepth(HUD_DEPTH + 1);
+    // v0.9: two rounded sign boards floating over the scene (wave ribbon on the left, resources in the middle)
+    slice(s, 170, 30, 320, 50, 'panel').setDepth(HUD_DEPTH);
+    slice(s, 1040, 30, 560, 50, 'panel').setDepth(HUD_DEPTH);
+    this.wave = text(s, 34, 28, '', 26, TXT.main, { serif: true }).setOrigin(0, 0.5).setDepth(HUD_DEPTH + 1);
     this.tagText = text(s, 0, 0, '', 15, TXT.dark, { bold: true });
     this.tagBgs = { boss: slice(s, 0, 0, 64, 28, 'chipBoss'), elite: slice(s, 0, 0, 64, 28, 'chipElite') };
     this.tag = s.add.container(0, 28, [this.tagBgs.boss, this.tagBgs.elite, this.tagText]).setDepth(HUD_DEPTH + 1);
     const item = (x: number, icon: string, color: string) => {
       s.add.image(x, 28, icon).setDisplaySize(34, 34).setDepth(HUD_DEPTH + 1);
-      return text(s, x + 22, 28, '', 24, color, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }).setOrigin(0, 0.5).setDepth(HUD_DEPTH + 1);
+      void color;
+      return text(s, x + 22, 28, '', 25, TXT.main, { bold: true }).setOrigin(0, 0.5).setDepth(HUD_DEPTH + 1);
     };
-    this.hp = item(830, ART.icon.heart, '#ffd6d8');
-    this.gold = item(1010, ART.icon.gold, TXT.honey);
+    this.hp = item(810, ART.icon.heart, '#ffd6d8');
+    this.gold = item(1000, ART.icon.gold, TXT.honey);
     this.shards = item(1190, ART.icon.shard, '#d4f7a8');
   }
 
@@ -104,7 +101,7 @@ export class TopBar {
         const w = this.tagText.width + 24;
         this.tagBgs.boss.setVisible(kind === 'boss').setSize(w, 28);
         this.tagBgs.elite.setVisible(kind === 'elite').setSize(w, 28);
-        this.tag.setX(18 + this.wave.width + 10 + w / 2);
+        this.tag.setX(34 + this.wave.width + 12 + w / 2);
       }
       L.wave = st.wave; L.kind = kind;
     }
@@ -144,70 +141,71 @@ export class FieldFrame {
   private village!: Phaser.GameObjects.Container;
   private villageGlow!: Phaser.GameObjects.Image;
   private hpFrac = 1;
+  private painted = false;
+  private cellMarks!: Phaser.GameObjects.Graphics;
+  private hurt!: Phaser.GameObjects.Image;
   readonly guideBtn: Button;
   private guideHint: Phaser.Tweens.Tween | null = null;
 
   constructor(private scene: Phaser.Scene, private actions: HudActions) {
     const s = scene;
-    // ---- battlefield: meadow, lane tints, forest shade toward the gate
+    // ---- battlefield. With the painted scene (bg-scene: village, fence, cave and meadow in ONE picture)
+    // nothing else is drawn on the ground except small flower marks on the deploy cells.
     const fh = FIELD.y1 - FIELD.y0;
-    if (s.textures.exists('wcsrc_bg_field')) s.add.image(0, FIELD.y0, 'wcsrc_bg_field').setOrigin(0).setDisplaySize(W, fh).setDepth(0);
-    else { const g0 = s.add.graphics().setDepth(0); g0.fillGradientStyle(0xa9d27a, 0xa9d27a, 0x86bd5c, 0x86bd5c, 1).fillRect(0, FIELD.y0, W, fh); }
-    const lg = s.add.graphics().setDepth(1);
-    // horizon hedge above the first lane
-    if (!s.textures.exists('wcsrc_bg_field')) lg.fillGradientStyle(0x3f6b3a, 0x3f6b3a, 0x3f6b3a, 0x3f6b3a, 0.55, 0.55, 0, 0).fillRect(0, FIELD.y0, W, LANE_Y0 - FIELD.y0 + 6);
-    for (let l = 0; l < LANES; l++) {
-      // worn path per lane + alternating tint so the five lanes read at a glance
-      lg.fillStyle(l % 2 ? 0x2f5a22 : 0xfff4c8, l % 2 ? 0.07 : 0.06).fillRect(BASE.x1, LANE_Y0 + l * CELL, W - BASE.x1, CELL);
-      lg.fillStyle(0xd9b47a, 0.22).fillRoundedRect(BASE.x1 + 6, fieldY(l) + 18, ZONE.x1 - BASE.x1 - 6, 30, 15);
+    this.painted = s.textures.exists('wcsrc_bg_scene');
+    if (this.painted) s.add.image(0, 0, 'wcsrc_bg_scene').setOrigin(0).setDisplaySize(W, FIELD.y1).setDepth(0);
+    else if (s.textures.exists('wcsrc_bg_field')) s.add.image(0, FIELD.y0, 'wcsrc_bg_field').setOrigin(0).setDisplaySize(W, fh).setDepth(0);
+    else { const g0 = s.add.graphics().setDepth(0); g0.fillGradientStyle(0xa9d27a, 0xa9d27a, 0x86bd5c, 0x86bd5c, 1).fillRect(0, 0, W, FIELD.y1); }
+    // flower marks: one small flower per deploy cell (shown in prep, nearly gone in battle)
+    this.cellMarks = s.add.graphics().setDepth(2);
+    for (let l = 0; l < LANES; l++) for (let r = 0; r < ROWS; r++) {
+      const cx = BOARD.x0 + (r + 0.5) * CELL_W, cy = fieldY(l) + 34;
+      this.cellMarks.fillStyle(0xffffff, 0.75);
+      for (let k = 0; k < 5; k++) this.cellMarks.fillCircle(cx + Math.cos(k * 1.2566) * 5, cy + Math.sin(k * 1.2566) * 3.2, 3);
+      this.cellMarks.fillStyle(0xf5d98d, 1).fillCircle(cx, cy, 2.4);
     }
-    // forest shade over the approach rows, darker toward the gate
-    lg.fillGradientStyle(0x1f3a26, 0x10241a, 0x1f3a26, 0x10241a, 0.0, 0.42, 0.0, 0.42).fillRect(ZONE.x0, FIELD.y0, W - ZONE.x0, fh);
-    const grid = s.add.graphics().setDepth(2);
-    grid.lineStyle(1, 0x4a2c1a, 0.1);
-    for (let l = 1; l < LANES; l++) grid.lineBetween(BOARD.x0, BOARD.y0 + l * CELL, ZONE.x1, BOARD.y0 + l * CELL);
-    for (let r = 1; r < ROWS; r++) grid.lineBetween(BOARD.x0 + r * CELL_W, BOARD.y0, BOARD.x0 + r * CELL_W, BOARD.y1);
-    // dashed line where the 35 deploy cells end and the approach rows begin
-    grid.lineStyle(3, 0xfff1d6, 0.5);
-    for (let y = BOARD.y0 + 4; y < BOARD.y1; y += 18) grid.lineBetween(BOARD.x1, y, BOARD.x1, Math.min(y + 9, BOARD.y1));
 
     // ---- village (base) on the left: a round little village behind a picket fence
     this.village = s.add.container(BASE.cx, BASE.cy).setDepth(4);
-    if (s.textures.exists('wcsrc_base_village')) {
+    if (this.painted) {
+      // the village is part of the painting
+    } else if (s.textures.exists('wcsrc_base_village')) {
       const im = s.add.image(0, 0, 'wcsrc_base_village');
       im.setScale(Math.min(270 / im.width, 330 / im.height));
       this.village.add(im);
     } else {
-      // fallback: a cluster of the watercolor village buildings
       const put = (id: string, x: number, y: number, sc: number) => this.village.add(s.add.image(x, y, ART.building(id, 3)).setScale(sc));
       put('library', -62, -120, 0.5); put('bunnySchool', 62, -112, 0.5);
       put('townHall', 0, -8, 0.78);
       put('carrotBarn', -70, 130, 0.52); put('market', 66, 136, 0.52);
     }
-    this.villageGlow = s.add.image(BASE.cx, BASE.cy, ART.fx2.glow).setTint(0xff7a3a).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(340, 340).setAlpha(0).setDepth(3);
-    const fence = s.add.graphics().setDepth(5);
-    for (let y = FIELD.y0 + 30; y < FIELD.y1 - 8; y += 24) {
-      fence.fillStyle(0x4a2c1a, 1).fillRoundedRect(BASE.fenceX - 9, y - 1, 18, 22, 5);
-      fence.fillStyle(0xf2dcb0, 1).fillRoundedRect(BASE.fenceX - 7, y + 1, 14, 18, 4);
-      fence.fillStyle(0xffffff, 0.35).fillRect(BASE.fenceX - 5, y + 3, 4, 12);
+    this.villageGlow = s.add.image(BASE.cx, BASE.cy, ART.fx2.glow).setTint(0xff7a3a).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(560, 380).setAlpha(0).setDepth(3);
+    if (!this.painted) {
+      const fence = s.add.graphics().setDepth(5);
+      for (let y = FIELD.y0 + 30; y < FIELD.y1 - 8; y += 24) {
+        fence.fillStyle(0x4a2c1a, 1).fillRoundedRect(BASE.fenceX - 9, y - 1, 18, 22, 5);
+        fence.fillStyle(0xf2dcb0, 1).fillRoundedRect(BASE.fenceX - 7, y + 1, 14, 18, 4);
+      }
     }
-    fence.fillStyle(0x8a5530, 0.9).fillRect(BASE.fenceX - 2, FIELD.y0 + 30, 4, FIELD.y1 - FIELD.y0 - 40);
     // HP plate under the village
     const barY = FIELD.y1 - 30;
     const plate = s.add.graphics().setDepth(6);
-    plate.fillStyle(0x4a2c1a, 0.92).fillRoundedRect(10, barY - 22, BASE.fenceX - 26, 44, 12);
-    text(s, 46, barY - 1, '마을', 19, '#ffffff', { serif: true, stroke: '#24401a', strokeThickness: 4 }).setDepth(6);
+    void plate;
+    slice(s, 128, barY, 236, 46, 'panel').setDepth(6);
+    text(s, 46, barY - 1, '마을', 19, TXT.main, { serif: true }).setDepth(6);
+    // red haze over the village that grows as it is hurt
+    this.hurt = s.add.image(BASE.cx, BASE.cy, ART.fx2.glow).setTint(0xe9897c).setDisplaySize(760, 520).setAlpha(0).setDepth(3);
     this.baseBar = new Bar(s, 80, barY, 96, 14, COL.crimson, 0x3a2214);
-    this.baseBar.back.setDepth(6).setStrokeStyle(2, 0x2a160c, 1); this.baseBar.fill.setDepth(6);
-    this.baseText = text(s, 184, barY, '', 18, '#ffffff', { bold: true, stroke: INK_STROKE, strokeThickness: 4 }).setOrigin(0, 0.5).setDepth(6);
-    this.baseFlash = s.add.rectangle(0, FIELD.y0, BASE.x1, fh, 0xff2040, 1).setOrigin(0).setDepth(250).setAlpha(0);
+    this.baseBar.back.setDepth(7).setStrokeStyle(2, 0xb98758, 1); this.baseBar.fill.setDepth(7);
+    this.baseText = text(s, 184, barY, '', 18, TXT.main, { bold: true }).setOrigin(0, 0.5).setDepth(6);
+    this.baseFlash = s.add.rectangle(0, 0, BASE.x1, 420, 0xe9897c, 1).setOrigin(0).setDepth(250).setAlpha(0);
     s.time.addEvent({ delay: 260, loop: true, callback: () => this.smoke() });
 
     // ---- bottom strip backdrop
     const wood = s.add.graphics().setDepth(4);
-    wood.fillGradientStyle(0x8a5530, 0x8a5530, 0x5c3519, 0x5c3519, 1).fillRect(0, FIELD.y1, W, 1080 - FIELD.y1);
-    wood.fillStyle(0x4a2c1a, 1).fillRect(0, FIELD.y1, W, 4);
-    wood.fillStyle(0xe8b47a, 0.5).fillRect(0, FIELD.y1 + 4, W, 2);
+    wood.fillGradientStyle(0xe9dcb8, 0xe9dcb8, 0xdccba0, 0xdccba0, 1).fillRect(0, FIELD.y1, W, 1080 - FIELD.y1);
+    wood.fillStyle(0xb98758, 1).fillRect(0, FIELD.y1, W, 4);
+    wood.fillStyle(0xffffff, 0.35).fillRect(0, FIELD.y1 + 4, W, 2);
 
     // left block: deploy count, 족보 guide, synergies
     panel(s, LEFT.x0, LEFT.y0 + 2, LEFT.x1 - LEFT.x0, LEFT.y1 - LEFT.y0 - 2).setDepth(5);
@@ -237,7 +235,7 @@ export class FieldFrame {
     const f = this.hpFrac;
     const lvl = f < 0.25 ? 3 : f < 0.5 ? 2 : f < 0.75 ? 1 : 0;
     this.villageGlow.setAlpha(lvl >= 2 ? 0.18 + 0.12 * lvl + Math.random() * 0.08 : 0);
-    const spots = [[-50, -70], [56, -30], [-10, 60]];
+    const spots = [[-170, -60], [40, -110], [190, -130]];
     for (let i = 0; i < lvl; i++) {
       const [ox, oy] = spots[i];
       const p = this.scene.add.image(BASE.cx + ox + (Math.random() - 0.5) * 16, BASE.cy + oy, 'uix_dot').setTint(lvl >= 3 && Math.random() < 0.4 ? 0xff8a3a : 0x5a5058)
@@ -282,6 +280,8 @@ export class FieldFrame {
     this.baseBar.set(this.hpFrac);
     this.village.setAlpha(1);
     (this.village.list as Phaser.GameObjects.Image[]).forEach(im => this.hpFrac < 0.25 ? im.setTint(0xc9a79a) : im.clearTint());
+    this.hurt.setAlpha(Math.min(0.55, (1 - this.hpFrac) * 0.7));
+    this.cellMarks.setAlpha(st.phase === 'prep' ? 0.8 : 0.25);
     const b = `${Math.max(0, st.baseHp)}/${st.baseHpMax}`;
     if (this.baseText.text !== b) this.baseText.setText(b);
     const sig = st.relics.join(',');
@@ -329,7 +329,7 @@ export class SynergyPanel {
     SYNERGIES.forEach((def, i) => {
       const y = synY(i), X = synX(i);
       const glow = s.add.rectangle(X, y, SYN_W + 6, SYN_H + 6, def.color, 0.0).setDepth(5);
-      const bg = s.add.rectangle(X, y, SYN_W, SYN_H, 0xfff4dc, 0.95).setStrokeStyle(2, 0x8a5530, 0.9).setDepth(5);
+      const bg = s.add.rectangle(X, y, SYN_W, SYN_H, 0xefe5d0, 1).setStrokeStyle(2, 0xcdb48e, 1).setDepth(5);
       const gem = s.add.circle(X - 72, y - 10, 9, def.color, 0.35).setStrokeStyle(2, 0x4a2c1a, 0.9).setDepth(6);
       const name = text(s, X - 57, y - 10, def.name, 18, TXT.dim, { bold: true }).setOrigin(0, 0.5).setDepth(6);
       const count = text(s, X - 78, y + 14, '', 14, TXT.faint, { bold: true }).setOrigin(0, 0.5).setDepth(6);
@@ -359,8 +359,8 @@ export class SynergyPanel {
       r.name.setColor(on ? deepen(def.color, 0.45) : x.count > 0 ? TXT.main : TXT.dim);
       r.gem.setFillStyle(def.color, on ? 1 : x.count > 0 ? 0.55 : 0.3);
       r.pips.forEach((p, k) => p.setFillStyle(def.color, k < x.tier ? 1 : 0.18));
-      r.bg.setStrokeStyle(on ? 3 : 2, on ? def.color : 0x8a5530, on ? 1 : 0.9);
-      r.glow.setFillStyle(def.color, on ? 0.45 : 0);
+      r.bg.setFillStyle(on ? 0xd3e7b8 : x.count > 0 ? 0xfff2d9 : 0xefe5d0, 1).setStrokeStyle(on ? 3 : 2, on ? 0x8fb86a : 0xcdb48e, 1);
+      r.glow.setFillStyle(def.color, on ? 0.3 : 0);
       if (on && (prev.get(x.id) ?? 0) < x.tier && prev.size) {
         this.scene.tweens.add({ targets: [r.bg, r.glow], scaleX: 1.1, scaleY: 1.1, duration: 140, yoyo: true, repeat: 1 });
         const t = text(this.scene, r.bg.x - 60, r.bg.y - 44, `${def.name} 발동!`, 22, hexStr(def.color), { bold: true, stroke: INK_STROKE, strokeThickness: 5 }).setOrigin(0, 0.5).setDepth(HUD_DEPTH + 5);
@@ -913,20 +913,20 @@ export class ShopPanel {
   }
 
   update(st: Readonly<RunSnapshot>) {
-    const prep = st.phase === 'prep';
+    const prep = st.phase === 'prep' || st.phase === 'battle'; // v0.9: the shop stays open during the wave
     st.shop.slots.forEach((o, i) => this.cards[i]?.set(o, st.gold, prep));
     this.itemCard.set(st.shop.item ?? null, st.gold, prep, st.bag.length >= st.bagSlots);
     const sh = st.shop;
     const free = sh.rerollCost === 0 && sh.freeRerollsLeft > 0;
     this.reroll.setSub(free ? `무료 ${sh.freeRerollsLeft}회` : `${sh.rerollCost}골드`);
-    this.reroll.setSubColor(free ? '#fff6a0' : st.gold >= sh.rerollCost ? '#ffffff' : '#ffc0c6');
+    this.reroll.setSubColor(free ? TXT.good : st.gold >= sh.rerollCost ? '#4c5f6e' : TXT.bad);
     this.reroll.setEnabled(prep);
     this.level.setLabel(`상점 Lv.${sh.level}`);
     if (sh.levelUpCost === null) {
-      this.level.setSub('최대').setSubColor('#ecd8b8');
+      this.level.setSub('최대').setSubColor(TXT.dim);
       this.level.setEnabled(false);
     } else {
-      this.level.setSub(`업 ${sh.levelUpCost}골드`).setSubColor(st.gold >= sh.levelUpCost ? '#ffe08a' : '#ffc0c6');
+      this.level.setSub(`업 ${sh.levelUpCost}골드`).setSubColor(st.gold >= sh.levelUpCost ? TXT.gold : TXT.bad);
       this.level.setEnabled(prep);
     }
   }
@@ -948,8 +948,8 @@ export class ActionBar {
     this.start = new Button(scene, BX + BW / 2, cy, 420, 52, '전투 시작', { skin: 'gold', fontSize: 26, onClick: () => actions.startBattle() }).setDepth(HUD_DEPTH);
     this.speed = new Button(scene, BX + 116, cy, 196, 48, '배속 1×', { skin: 'dark', fontSize: 21, icon: ART.icon2.speed, iconSize: 30, onClick: () => actions.toggleSpeed() }).setDepth(HUD_DEPTH);
     this.skull = scene.add.image(BX + 450, cy, ART.icon2.skull).setDisplaySize(30, 30).setDepth(HUD_DEPTH);
-    this.remain = text(scene, BX + 472, cy, '', 23, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }).setOrigin(0, 0.5).setDepth(HUD_DEPTH);
-    this.note = text(scene, BX + BW / 2, cy, '', 22, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }).setDepth(HUD_DEPTH);
+    this.remain = text(scene, BX + 472, cy, '', 23, TXT.main, { bold: true }).setOrigin(0, 0.5).setDepth(HUD_DEPTH);
+    this.note = text(scene, BX + BW / 2, cy, '', 22, TXT.main, { bold: true }).setDepth(HUD_DEPTH);
   }
   setSpeed(n: number) {
     this.speed.setLabel(n > 1 ? `${n}배속 켜짐` : '배속 1×');

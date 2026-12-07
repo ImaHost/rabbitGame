@@ -395,13 +395,20 @@ describe('board / deployCap', () => {
     expect(r.move(onBoard[0].uid, board(9, 9))).toEqual({ ok: false, reason: MSG.badPos });
     expect(r.move(onBoard[0].uid, bench(6))).toEqual({ ok: false, reason: MSG.badPos });
   });
-  it('meta deploy upgrades raise the cap; move is prep-only', () => {
+  it('meta deploy upgrades raise the cap; v0.9: the bench can reinforce and be sold mid-wave, fighters stay put', () => {
     const r = mkRun({ meta: metaWith('unseal', 'deploy1', 'deploy2') });
     expect(r.s.deployCap).toBe(8);
+    const fighter = r.debugAddUnit('haru', 1, board(2, 4));
     const u = r.debugAddUnit('rina', 1, bench(0));
+    const v = r.debugAddUnit('momo', 1, bench(1));
+    r.s.gold = 50;
     r.startBattle();
-    expect(r.move(u.uid, board(0, 0))).toEqual({ ok: false, reason: MSG.notPrep });
-    expect(r.sell(u.uid)).toEqual({ ok: false, reason: MSG.notPrep });
-    expect(r.buy(0)).toEqual({ ok: false, reason: MSG.notPrep });
+    expect(r.move(fighter.uid, board(0, 0))).toEqual({ ok: false, reason: MSG.battleMove });
+    expect(r.sell(fighter.uid)).toEqual({ ok: false, reason: MSG.battleMove });
+    expect(r.move(u.uid, fighter.pos)).toEqual({ ok: false, reason: MSG.battleMove }); // no swapping with a fighter
+    expect(r.move(u.uid, board(0, 0)).ok).toBe(true);                                  // reinforce an empty cell
+    expect(r.drainEvents().some(e => e.t === 'reinforced')).toBe(true);
+    expect(r.sell(v.uid).ok).toBe(true);
+    expect(r.s.phase).toBe('battle');
   });
 });

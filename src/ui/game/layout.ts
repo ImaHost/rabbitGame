@@ -1,8 +1,10 @@
 // Game scene layout (logical px). v0.8: 1920×1080 LANDSCAPE side view.
 // The village is on the left, enemies come out of the dungeon gate on the right and walk left.
 // 5 lanes stacked top→bottom (116 px each); logic "row"/y runs along the x axis (130 px per cell):
-//   x = BOARD.x0 + (6.5 − y) × 130  → row 6 (next to the village) x 300..430, row 0 x 1080..1210,
-//   approach rows y −3..−1 → x 1210..1600, SPAWN_Y −3.4 → x ≈ 1587 (the gate mouth), BASE_LINE 6.8 → x ≈ 261.
+//   x = BOARD.x0 + (6.5 − y) × 110  → row 6 (next to the village) x 560..670, row 0 x 1220..1330,
+//   approach rows y −3..−1 → x 1330..1660, SPAWN_Y −3.4 → x ≈ 1649, BASE_LINE 6.8 → x ≈ 527.
+// The geometry follows the painted scene (public/art/wc/bg-scene.webp): cottages + diagonal fence top-left,
+// cave top-right, open meadow under them.
 // Bottom strip (y 700..1080): left block synergies, centre block (BX..BX+BW) dice / bench / shop / action,
 // right block relics + bag.
 import { LANES, ROWS } from '../../game/types';
@@ -11,16 +13,18 @@ export const W = 1920;
 export const H = 1080;
 export const TOP = { y0: 0, y1: 56 };
 /** lane height (also the generic "cell size" used by effects and hit zones) */
-export const CELL = 116;
+export const CELL = 104;
 /** cell width along the walking axis */
-export const CELL_W = 130;
+export const CELL_W = 110;
 export const APPROACH_ROWS = 3;
-export const LANE_Y0 = 108;
+export const LANE_Y0 = 164;
 export const FIELD = { y0: TOP.y1, y1: 696 };
-export const BOARD = { x0: 300, y0: LANE_Y0, x1: 300 + CELL_W * ROWS, y1: LANE_Y0 + CELL * LANES }; // 300..1210 × 108..688
+export const BOARD = { x0: 560, y0: LANE_Y0, x1: 560 + CELL_W * ROWS, y1: LANE_Y0 + CELL * LANES }; // 300..1210 × 108..688
 export const ZONE = { x0: BOARD.x1, x1: BOARD.x1 + CELL_W * APPROACH_ROWS, y0: BOARD.y0, y1: BOARD.y1 }; // 1210..1600 approach
 /** Village (base) column on the left and the fence line the enemies must not cross. */
-export const BASE = { x0: 0, x1: 284, fenceX: 262, cx: 138, cy: 372 };
+export const BASE = { x0: 0, x1: 540, fenceX: 527, cx: 270, cy: 190 };
+/** Cave mouth in the painted scene (bg-scene): enemies run out of it to the start of their lane. */
+export const CAVE = { x: 1690, y: 215 };
 /** Dungeon gate on the right. */
 export const GATE = { x0: ZONE.x1 - 14, x1: W, cx: 1768, cy: 392 };
 

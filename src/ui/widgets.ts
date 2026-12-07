@@ -29,8 +29,8 @@ export function rule(scene: Phaser.Scene, cx: number, y: number, w: number, alph
 }
 
 export type BtnSkin = 'gold' | 'dark' | 'arcane';
-const SKIN_TEXT: Record<BtnSkin, string> = { gold: '#4a2410', dark: '#fff6e2', arcane: '#ffffff' };
-const SKIN_STROKE: Record<BtnSkin, [string, number]> = { gold: ['#000000', 0], dark: ['#4a2c1a', 3], arcane: ['#24401a', 3] };
+const SKIN_TEXT: Record<BtnSkin, string> = { gold: '#6b4a33', dark: '#6b4a33', arcane: '#4c5f6e' };
+const SKIN_STROKE: Record<BtnSkin, [string, number]> = { gold: ['#000000', 0], dark: ['#000000', 0], arcane: ['#000000', 0] };
 
 export interface ButtonOpts {
   skin?: BtnSkin;

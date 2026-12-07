@@ -13,7 +13,7 @@ export const COL = {
   lineSoft: 0xd9b884,
   gold: 0xe9a227,      // honey
   goldLight: 0xffe08a,
-  crimson: 0xe8505b,   // berry red
+  crimson: 0xe9897c,   // guide: Coral Red (danger, village HP)
   arcane: 0x6cb94a,    // leaf green (special)
   ivory: 0xfff6e2,     // cream
   ink: 0x4a2c1a,       // warm dark brown
@@ -36,9 +36,9 @@ export const COL = {
  * sky or a dark veil use `bright(c)` (or TXT_ON_DARK) — same meaning, light tone.
  */
 export const TXT = {
-  main: '#4a2e1c',
-  dim: '#8a6646',
-  faint: '#b09272',
+  main: '#6b4a33',     // guide: Dark Brown #76543C, a touch deeper for small text
+  dim: '#967456',
+  faint: '#b89c7c',
   gold: '#c2600e',      // amber/carrot: prices, headings, highlights
   goldDeep: '#9a4a0a',
   good: '#3c8a2a',

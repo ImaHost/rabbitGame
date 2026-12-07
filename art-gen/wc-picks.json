@@ -10,5 +10,5 @@
  "item-goldenCarrot": 2, "item-honeyPotion": 4, "item-stickyJam": 2, "item-thornVest": 3,
  "relic-gamblerCoin": 4, "relic-guardianBell": 4, "relic-leadDie": 4, "relic-merchantLedger": 4, "relic-starRibbon": 1,
  "bg-title": 2, "bg-villagemap": 4, "bg-battlefield": 4,
- "base-village": 3, "gate-dungeon": 3, "bg-field": 3, "bg-sky": 2
+ "base-village": 3, "gate-dungeon": 3, "bg-field": 3, "bg-sky": 2, "bg-scene": "field-d_1"
 }

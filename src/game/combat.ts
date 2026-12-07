@@ -246,6 +246,7 @@ function killEnemy(r: Run, e: EnemyRt): void {
   e.hp = 0;
   e.blockedBy = null;
   r.emit({ t: 'enemyDied', uid: e.uid, x: e.lane, y: e.y });
+  r.onEnemyKilled(e.lane, e.y);
   const def = ENEMY_BY_ID[e.defId];
   if (def.splitInto) spawnChildren(r, e, def.splitInto.enemyId, def.splitInto.count);
   if (e.poisonSpread && e.poisonUntil > time + EPS && e.poisonDps > 0) {

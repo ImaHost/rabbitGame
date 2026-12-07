@@ -20,6 +20,8 @@ export const PITY_REROLLS = 15;                 // at shop lv4+, guarantee uniqu
 export const START_GOLD = 0;                    // dice give the first gold
 export const INTEREST_PER = 10, INTEREST_MAX = 5;
 export const ELITE_GOLD = 3, BOSS_GOLD = 10;
+/** v0.9 hybrid: every KILL_GOLD_EVERY-th kill of the run drops KILL_GOLD gold right away (0 = off). */
+export const KILL_GOLD_EVERY = 4, KILL_GOLD = 1;
 export const DICE_COUNT = 3;
 export const DIE_REROLL_COSTS = [2, 4, 6, 8, 10]; // paid rerolls after free ones
 export const FREE_DIE_REROLLS = 1;
@@ -40,7 +42,7 @@ export const BASE_CRIT = 0.1, CRIT_MULT = 1.8;   // physical basic attacks can c
 export const HP_GROWTH = 1.12;
 export const ATK_GROWTH = 1.06;                 // enemy damage vs units grows per wave too (walls must hold)
 export const ELITE_ATK_MULT = 2;
-export const DIFFICULTY_MULT: Record<Difficulty, number> = { easy: 1.16, normal: 1.29, hard: 1.9 }; // v0.6 (SPAWN_Y -3.4, items, 20 units)
+export const DIFFICULTY_MULT: Record<Difficulty, number> = { easy: 1.16, normal: 1.38, hard: 1.9 }; // v0.9 (kill gold; easy is meant to be easy: ~65% first-run clear)
 export const ELITE_HP_MULT = 5, ELITE_BASE_DAMAGE = 3, ELITE_SCALE = 1.4;
 
 // ---- shards (meta currency) ----

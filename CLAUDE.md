@@ -4,6 +4,12 @@ Roguelite lane defense: roll dice → gold → buy anime-girl units → place on
 v0.8: the battle screen is 1920×1080 LANDSCAPE (village left, dungeon gate right, 5 lanes; `src/ui/game/layout.ts`). Title / village / result screens are still the 720×1280 portrait design shown in a centred column (`src/ui/portrait.ts`).
 Phaser 4 + TypeScript + Vite. All player-facing text is Korean.
 
+## AI 협업 (Claude Code의 역할)
+- 공통 규칙 `docs/AI-WORKFLOW.md`, 디자인 `docs/DESIGN_SYSTEM.md`, 화면 기준 `docs/UI_GUIDE.md`, 작업 목록 `docs/TASKS.md`. Codex용 규칙은 `AGENTS.md`.
+- Claude Code 담당: 게임 로직(`src/game/**`), 테스트, 밸런스, 통합, 환경 구축. 작업 공간 `game-system`.
+- UI 구현(`src/ui/**`, `src/art/**`)은 Codex 담당. 승인된 UI 시안을 임의로 다시 디자인하지 않는다. UI에 필요한 데이터·이벤트는 `docs/UI_GUIDE.md`에 적어 전달한다.
+- 원격 push와 `main` 병합, 파괴적 git 명령은 사용자 승인 후에만 한다. 코드 주석과 작업 보고는 한국어.
+
 ## Commands
 - `npm run dev` — dev server (http://localhost:5173)
 - `npm run build` — subsets the bundled fonts (tools/subset_fonts.py), typechecks, builds to dist/
@@ -28,5 +34,5 @@ Phaser 4 + TypeScript + Vite. All player-facing text is Korean.
 ## Working rules
 - Phaser 4 API reference for agents: `node_modules/phaser/skills/` (official skill docs shipped with Phaser 4) — read the relevant folder before using an unfamiliar API.
 - Look at the game after UI changes: the `playwright` MCP server in `.mcp.json` opens the dev server in a real browser (viewport 1920×1080); `window.__dd.getController()` exposes the run for scripted checks.
-- After changing balance numbers, run the sim for easy/none, easy/full, normal/none, hard/full. Targets: ~35%, ≥90%, ~10–20%, ~60–70% clear.
+- After changing balance numbers, run the sim for easy/none, easy/full, normal/none, hard/full. Targets (v0.9): ~60–65%, ≥90%, ~15–25%, ~60–70% clear.
 - Fonts are OFL (Pretendard, Jua); keep their licence files in public/fonts. Icons from game-icons.net need the CREDITS.md attribution in the shipped game.

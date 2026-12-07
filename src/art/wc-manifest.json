@@ -18,6 +18,11 @@
   },
   {
    "kind": "bg",
+   "id": "scene",
+   "file": "bg-scene.webp"
+  },
+  {
+   "kind": "bg",
    "id": "title",
    "file": "bg-title.webp"
   },

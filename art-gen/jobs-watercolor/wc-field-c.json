@@ -1,0 +1,7 @@
+{
+ "name": "wc-field-c",
+ "prompt": "top-down angled view of a wide flat rectangular grass meadow that fills the whole picture from edge to edge, like a board game field. LEFT EDGE ONLY (the leftmost tenth): a straight wooden picket fence running vertically from the top of the picture to the bottom, and behind it, squeezed against the left border, a column of tiny round thatched bunny cottages. RIGHT EDGE ONLY (the rightmost eighth): a straight wall of grey mossy rocks and dark trees running vertically from top to bottom, and exactly in the vertical middle of that wall one very large dark cave opening facing left toward the meadow, black inside, stone teeth around the mouth, two small glowing lanterns. EVERYTHING IN BETWEEN is empty calm even grass with only tiny flowers and clover: no houses, no trees, no rocks, no paths, no fences in the middle. A soft shadow falls on the grass in front of the cave. cozy storybook game background, flat 2D hand-painted illustration, soft watercolor and gouache, muted pastel greens, gentle soft light, low contrast, no text, no signature, no watermark, no characters, no animals",
+ "aspect_ratio": "21:9",
+ "n": 4,
+ "model": "image-01"
+}

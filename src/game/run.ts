@@ -29,6 +29,7 @@ export const MAX_TICK_SECONDS = 10;
 // ---- player-facing failure reasons (Korean) ----
 export const MSG = {
   notPrep: '준비 단계에서만 할 수 있습니다',
+  battleMove: '전투 중인 토끼는 옮길 수 없어요',
   notBattle: '전투 중이 아닙니다',
   notReward: '보상 선택 단계가 아닙니다',
   diceLocked: '전투 중에는 주사위를 굴릴 수 없습니다',
@@ -271,8 +272,10 @@ export class Run implements RunController {
       let merged = false;
       for (const star of [1, 2] as Star[]) {
         const groups = new Map<string, UnitRt[]>();
+        const battle = this.s.phase === 'battle';
         for (const u of this.s.units) {
           if (u.star !== star) continue;
+          if (battle && u.pos.kind === 'board') continue; // fighters merge after the wave (startPrep)
           const g = groups.get(u.defId);
           if (g) g.push(u); else groups.set(u.defId, [u]);
         }
@@ -472,7 +475,8 @@ export class Run implements RunController {
     s.waveKind = wd.kind;
     s.enemiesRemaining = wd.spawns.length;
     this.enemySpeedMult = 1;
-    for (const u of s.units) {
+    this.resolveMerges(); // copies bought mid-wave that include a fighter merge now
+    for (const u of this.s.units) {
       this.recomputeUnit(u);
       u.hp = u.maxHp; u.knockedOut = false; u.mana = 0;
       this.clearStatuses(u);
@@ -569,6 +573,29 @@ export class Run implements RunController {
   refreshSynergies(): void { this.s.synergies = computeSynergies(this.s.units); }
 
   /** Battle-only buffs from active synergies (startPrep restores base stats). */
+  /** v0.9 hybrid: the shop, bench and reinforcements stay usable while the wave is running. */
+  private get live(): boolean { return this.s.phase === 'prep' || this.s.phase === 'battle'; }
+
+  /** Battle buffs for one unit that joins the board mid-wave (synergy tiers stay as they were at wave start). */
+  private applySynergyTo(u: UnitRt): void {
+    const m = synergyMods(UNIT_BY_ID[u.defId].role, this.s.synergies);
+    u.maxHp = Math.round(u.maxHp * m.hp); u.hp = u.maxHp;
+    u.atk = Math.round(u.atk * m.atk);
+    u.aspd *= m.aspd; u.manaMult *= m.mana; u.crit += m.crit;
+    u.critDmg += m.critDmg; u.dmgTaken *= m.dmgTaken;
+  }
+
+  /** Called by combat for every enemy kill: every KILL_GOLD_EVERY-th kill drops KILL_GOLD carrots. */
+  onEnemyKilled(lane: number, y: number): void {
+    const T = this.T;
+    this.killCount++;
+    if (T.KILL_GOLD_EVERY > 0 && this.killCount % T.KILL_GOLD_EVERY === 0) {
+      this.s.gold += T.KILL_GOLD;
+      this.emit({ t: 'killGold', x: lane, y, gold: T.KILL_GOLD });
+    }
+  }
+  private killCount = 0;
+
   private applySynergies(): void {
     this.refreshSynergies();
     for (const u of this.s.units) {
@@ -631,13 +658,13 @@ export class Run implements RunController {
 
   buy(slot: number): ActionResult {
     const s = this.s, sh = s.shop;
-    if (s.phase !== 'prep') return fail(MSG.notPrep);
+    if (!this.live) return fail(MSG.notPrep);
     if (!Number.isInteger(slot) || slot < 0 || slot >= sh.slots.length) return fail(MSG.badSlot);
     const offer = sh.slots[slot];
     if (!offer) return fail(MSG.emptySlot);
     if (s.gold < offer.price) return fail(MSG.noGold);
     const bench = this.firstFreeBench();
-    const copies = s.units.filter(u => u.defId === offer.defId && u.star === 1).length;
+    const copies = s.units.filter(u => u.defId === offer.defId && u.star === 1 && (s.phase !== 'battle' || u.pos.kind === 'bench')).length;
     const completesMerge = copies >= 2;
     if (bench < 0 && !completesMerge) return fail(MSG.benchFull);
     s.gold -= offer.price;
@@ -652,7 +679,7 @@ export class Run implements RunController {
 
   rerollShop(): ActionResult {
     const s = this.s, sh = s.shop;
-    if (s.phase !== 'prep') return fail(MSG.notPrep);
+    if (!this.live) return fail(MSG.notPrep);
     const free = sh.freeRerollsLeft > 0;
     const cost = free ? 0 : this.paidShopRerollCost();
     if (s.gold < cost) return fail(MSG.noGold);
@@ -671,7 +698,7 @@ export class Run implements RunController {
 
   toggleLock(slot: number): ActionResult {
     const s = this.s, sh = s.shop;
-    if (s.phase !== 'prep') return fail(MSG.notPrep);
+    if (!this.live) return fail(MSG.notPrep);
     if (!Number.isInteger(slot) || slot < 0 || slot >= sh.slots.length) return fail(MSG.badSlot);
     const o = sh.slots[slot];
     if (!o) return fail(MSG.emptySlot);
@@ -681,7 +708,7 @@ export class Run implements RunController {
 
   levelUpShop(): ActionResult {
     const s = this.s, sh = s.shop;
-    if (s.phase !== 'prep') return fail(MSG.notPrep);
+    if (!this.live) return fail(MSG.notPrep);
     if (sh.levelUpCost === null || sh.level >= this.T.SHOP_MAX_LEVEL) return fail(MSG.maxLevel);
     if (s.gold < sh.levelUpCost) return fail(MSG.noGold);
     s.gold -= sh.levelUpCost;
@@ -692,13 +719,24 @@ export class Run implements RunController {
 
   move(uid: number, to: Pos): ActionResult {
     const s = this.s;
-    if (s.phase !== 'prep') return fail(MSG.notPrep);
+    if (!this.live) return fail(MSG.notPrep);
     const u = this.unitByUid(uid);
     if (!u) return fail(MSG.noUnit);
     if (!this.validPos(to)) return fail(MSG.badPos);
     const dest = { ...to } as Pos;
     if (samePos(u.pos, dest)) return OK;
     const other = this.unitAt(dest);
+    if (s.phase === 'battle') {
+      // mid-wave: fighters stay where they are; the bench can be rearranged and can reinforce an EMPTY cell
+      if (u.pos.kind === 'board' || (other && dest.kind === 'board')) return fail(MSG.battleMove);
+      if (dest.kind === 'board') {
+        if (this.boardCount() >= s.deployCap) return fail(MSG.deployCap);
+        u.pos = dest;
+        this.applySynergyTo(u);
+        this.emit({ t: 'reinforced', uid: u.uid });
+        return OK;
+      }
+    }
     if (!other && u.pos.kind === 'bench' && dest.kind === 'board' && this.boardCount() >= s.deployCap) {
       return fail(MSG.deployCap);
     }
@@ -709,9 +747,10 @@ export class Run implements RunController {
 
   sell(uid: number): ActionResult {
     const s = this.s;
-    if (s.phase !== 'prep') return fail(MSG.notPrep);
+    if (!this.live) return fail(MSG.notPrep);
     const u = this.unitByUid(uid);
     if (!u) return fail(MSG.noUnit);
+    if (s.phase === 'battle' && u.pos.kind === 'board') return fail(MSG.battleMove);
     s.gold += u.sellValue;
     s.units = s.units.filter(x => x.uid !== uid);
     s.bag.push(...u.items.splice(0)); // items return to the bag (may overflow its cap)
@@ -721,7 +760,7 @@ export class Run implements RunController {
 
   buyItem(): ActionResult {
     const s = this.s, o = s.shop.item;
-    if (s.phase !== 'prep') return fail(MSG.notPrep);
+    if (!this.live) return fail(MSG.notPrep);
     if (!o) return fail(MSG.noItem);
     if (s.gold < o.price) return fail(MSG.noGold);
     if (s.bag.length >= s.bagSlots) return fail(MSG.bagFull);
@@ -735,7 +774,7 @@ export class Run implements RunController {
 
   toggleItemLock(): ActionResult {
     const s = this.s, o = s.shop.item;
-    if (s.phase !== 'prep') return fail(MSG.notPrep);
+    if (!this.live) return fail(MSG.notPrep);
     if (!o) return fail(MSG.noItem);
     o.locked = !o.locked;
     return OK;

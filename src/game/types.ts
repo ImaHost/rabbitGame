@@ -289,6 +289,8 @@ export type GameEvent =
   | { t: 'damage'; target: number; amount: number; toEnemy: boolean; magic: boolean; crit?: boolean }
   | { t: 'heal'; uid: number; amount: number }
   | { t: 'enemyDied'; uid: number; x: number; y: number }
+  | { t: 'killGold'; x: number; y: number; gold: number }   // v0.9: x = lane, y = logic y of the kill
+  | { t: 'reinforced'; uid: number }                         // v0.9: bench unit deployed mid-wave
   | { t: 'unitKO'; uid: number }
   | { t: 'baseHit'; amount: number; hp: number; lane: number }
   | { t: 'waveCleared'; wave: number; interest: number; bonusGold: number; shards: number }

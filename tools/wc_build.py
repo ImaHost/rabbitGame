@@ -53,6 +53,20 @@ def main() -> None:
             print('missing', inp)
             continue
         tmp = os.path.join(OUT, f'.{name}.png')
+        if name == 'bg-scene':
+            # one painted battlefield (village left, cave top-right, meadow): 1920x696, calmer than the characters
+            from PIL import ImageEnhance
+            g = Image.open(inp).convert('RGB')
+            g = g.resize((1920, round(g.height * 1920 / g.width)), Image.LANCZOS)
+            top = min(20, g.height - 696)
+            g = g.crop((0, top, 1920, top + 696))
+            g = ImageEnhance.Color(g).enhance(0.78)
+            g = ImageEnhance.Contrast(g).enhance(0.9)
+            im = ImageEnhance.Brightness(g).enhance(1.1)
+            im.save(os.path.join(OUT, 'bg-scene.webp'), 'WEBP', quality=88, method=6)
+            files.append({'kind': 'bg', 'id': 'scene', 'file': 'bg-scene.webp'})
+            print('bg-scene.webp', im.size)
+            continue
         if name == 'bg-sky':
             continue  # only used inside the bg-field composite
         if name == 'bg-field':

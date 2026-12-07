@@ -87,3 +87,9 @@ None blocking. Optional: a relic icon set (crests currently show the first sylla
 - Overlays (unit info, relic choice, 족보, odds) keep the 720-wide design, centred through a root offset (panels.ts `OX/OY`).
 - Board sprites use `unit_hd_*` (256) / `enemy_hd_*` (224) textures.
 - TODO: Title / village / result are portrait columns (portraitCamera: viewport + zoom from the top-left; MetaScene offsets its camera bounds for that). tools/e2e.py and tools/ui_fuzz.py still click portrait coordinates and need updating.
+
+## v0.9 — one painted scene, pastel kit, hybrid step 1
+- Battlefield = one painting (`bg-scene`, from MiniMax `wc-field-d_1`, desaturated/brightened in tools/wc_build.py): cottages + diagonal fence top-left, cave top-right, meadow. Layout follows it: board x 560..1330, lanes y 164..684 (cells 110×104). No separate village/gate sprites, no lane tints; flower marks on deploy cells (prep only).
+- Enemies appear at `CAVE` and run to the start of their lane (`EnemyView.emerge`).
+- UI kit repainted to the redesign guide palette (docs/DESIGN_SYSTEM.md): cream panels with a light wooden rim, pastel buttons, dark-brown text, top bar → two rounded sign boards.
+- Hybrid step 1 (logic): every 4th kill drops 1 gold (`KILL_GOLD_EVERY`), shop/bench usable during the wave, bench units can reinforce an empty cell mid-wave, copies that include a fighter merge at the next prep. DIFFICULTY_MULT normal 1.38. Sim (300 runs): easy/none 65.7%, easy/full 99.3%, normal/none ~15–24%, hard/full 61.7%.
