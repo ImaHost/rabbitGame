@@ -30,7 +30,7 @@ frame grabs). Debug hook: `window.__proto = { game, scene(), ready(), pause(), s
 | base | BASE_LINE 6.8 → x ≈ 265 (the picket fence) |
 | village | x 0..250 |
 | bottom strip | y 756..1080 (dice / bench / shop placeholder) |
-| actor scale | units 1.15, enemies 1.08 × EnemyDef/elite scale |
+| actor scale | units 1.3, enemies 1.3 × EnemyDef/elite scale |
 
 Drawing order: one container, sorted by feet y every frame (lower lane = in front; heads overlap the lane
 above, which reads fine). Bars / stars / numbers sit above all actors.
@@ -57,29 +57,113 @@ visibly connect. Enemy x is interpolated between logic steps (drawn one 0.05 s s
 Rig px: 1 rig px = 1 screen px at actor scale 1; ground point (0,0); +x = forward; every rig is authored facing
 RIGHT and enemies are flipped with `facing = −1`.
 
+## Art style v2 ("동글동글" pass, after user feedback)
+- Bunny = one big soft mochi head sitting low on a pudgy egg body (≈1.7 heads). There is no neck: the head
+  overlaps the body by ~9 px and its outline fades out under the chin (`destination-out` radial fade), so head and
+  body read as one shape. Arms and feet are stubby round nubs, ears are soft rounded leaves, no sharp corners.
+- Outline (`paint.ts outline()`): thin warm brown `#7d5a43`, 1.7 rig px, drawn BEHIND the fill at 2× width (only
+  the outer half shows; overlapping sub-paths merge into one silhouette), with tiny dash breaks + a faint wider
+  second pass, so it reads hand-drawn and soft.
+- Fill (`wash()`): flat base, one soft shade gradient (light from the upper right), blurred pigment pooling at the
+  rim (wet edge), a soft highlight bloom, faint paper grain. Gear is simplified to soft blobs.
+- Face: tiny wide-set dot eyes placed low, tiny mouth, blush ovals. Expressions: neutral, blink, sleepy,
+  attack (`>_<`), cast (`^ ^`), hurt (teary), ko (spirals).
+- Weasel: chubby upright bean body, oval head with a short round snout, thin dark eye stripe, sly amber eyes,
+  small round ears, long fluffy tail with a dark tip — rounded, but still the villain (darker fur, narrowed eyes).
+
 ## Parts + pivots (bunny, absolute rig px at rest; `BJ` in art/bunny.ts)
-All part textures are painted at **RES = 2** (art/paint.ts) and the texture origin is the part's joint.
+All procedural part textures are painted at **RES = 2** (art/paint.ts) and the texture origin is the part's joint.
+Slot ids are the bitmap part names (see the bitmap spec below).
 
-| bone | parent | joint (abs) | slot texture | z | seam strategy |
+| part (slot id) | bone | parent | joint (abs) | z | seam strategy |
 |---|---|---|---|---|---|
-| root | – | (0, 0) ground | shadow | 0 | – |
-| body | root | (0, −3) hips / squash pivot | `rb_body` | 20 | – |
-| head | body | (2, −44) neck | `rb_head`, face `rb_face_*` (31), headgear (32) | 30 | head bottom −41.5 overlaps the body top −47 |
-| earNear | head | (−3, −71), rot −0.2 | `<id>_ear_near` | 11 | base hidden under head / headgear |
-| earFar | head | (10, −72), rot 0.04 | `<id>_ear_far` | 10 | same |
-| armNear | body | (−5, −36) near shoulder | `rb_arm_near` | 36 | round shoulder cap over the body |
-| armFar | body | (11, −37) far shoulder | `rb_arm_far` | 8 | behind the body, peeks out in front |
-| prop | hand that holds the job prop | paw = arm (0, 10.5) | job prop | 37 near / 33 far | prop grip at its origin |
-| footNear | root | (−3, −8) | `rb_foot_near` | 24 | tucked under the body |
-| footFar | root | (9, −8) | `rb_foot_far` | 12 | behind the body |
-| tail | body | (−14, −13) | `rb_tail` | 13 | behind the body |
-| scarf | body | (−10, −40) | scarf tail (rina) | 15 | starts under the head |
-Body extras (scarf wrap, pouch strap) are slots on the body bone (z 22). Arms are 10.5 rig px long and hang
-along +y; the prop bone counter-rotates the arm's rest angle (+ optional `propTilt`).
+| — | root | – | (0, 0) ground | 0 (shadow) | – |
+| body | body | root | (0, −2) bottom of the egg / squash pivot | 20 | – |
+| head | head | body | (2, −30) inside the head/body overlap | 30 | head bottom −25.5 overlaps body top −34; chin outline fades |
+| face (face_*) | head | | same joint as head | 31 | texture swap per expression |
+| hat | head | | same joint as head | 32 | covers the ear bases |
+| earL (near ear) | earNear | head | (−5, −60), rot −0.2 | 11 | base hidden under head / hat |
+| earR (far ear) | earFar | head | (10, −61), rot 0.04 | 10 | same |
+| armF (near arm nub) | armNear | body | (−6, −24) | 36 | round cap over the body |
+| armB (far arm nub) | armFar | body | (12, −25) | 8 | behind the body |
+| prop | prop | arm holding it | paw = arm-local (0, 5.5) | 37 near hand / 33 far hand | grip at the prop's origin |
+| footL (near foot) | footNear | root | (−4, −5) | 24 | tucked under the body |
+| footR (far foot) | footFar | root | (9.5, −5) | 12 | behind the body |
+| tail | tail | body | (−14, −12) | 13 | behind the body |
+| scarf (body extra) | body | | body joint | 22 | – |
+| scarfTail | scarf | body | (−10, −28) | 15 | starts under the head |
 
-Weasel (`WJ` in art/weasel.ts): body (−2, −6), neck (12, −42), ears (12, −59) in front of the head / (19, −62)
-behind, shoulders (5, −36) near / (14, −37) far, feet (−2, −7) / (9, −7), tail (−12, −12) → tail2 at tail-local
-(−15.5, −14) (two segments so the tail can wave).
+Weasel (`WJ` in art/weasel.ts): body (−1, −3), neck (11, −30), earL (12, −50) in front of the head / earR (21, −52)
+behind, armF (6, −26) / armB (14, −27), footL (−3, −5) / footR (9, −5), tail (−12, −12) → tail2 at tail-local
+(−14, −11) (two segments so the tail can wave).
+
+## Bitmap part spec (AI-generated / artist-drawn parts)
+The rig accepts PNG parts per character and falls back to the procedural parts for anything not supplied.
+Code: `src/proto/rig/bitmap.ts` (`fetchManifests` → `queueBitmapLoads` in preload → `registerBitmapOrigins` →
+`applyBitmapParts` inside `rigFor`).
+
+**Folder layout** (served from `public/`, so it ships in `dist/` too):
+```
+public/rig/index.json            { "sets": ["rina", "momo"] }     ← list the ids that have a set
+public/rig/<id>/rig.json         manifest (below)
+public/rig/<id>/<part>.png       one transparent PNG per part
+```
+`<id>` is the game id (unit defId such as `rina`, `momo`; enemy defId such as `slime` for the weasel).
+URL flag `?rigbase=<folder>` reads another folder (e.g. `?rigbase=rig-sample`). The top bar shows
+"비트맵 파츠: <ids>" when sets are active. A missing index / manifest / PNG simply keeps the procedural part.
+
+**Example set**: `public/rig-sample/rina/` = the procedural 콩떡 exported to PNGs (`window.__proto.exportRig('rina')`,
+or `python3 tools/export_rig.py public/rig-sample rina` with the dev server on :5173). `proto.html?gallery=1&rigbase=rig-sample` renders it identically
+(`reports/proto-gallery-bitmap-rina.png`). Use it as the template for new sets.
+
+**Drawing rules**
+- Draw the character **facing RIGHT** (enemies too; the game flips them), 3/4 view, light from the upper right.
+- Scale: `pxPerRig` PNG pixels per rig px (default **2**). At actor scale 1, 1 rig px = 1 screen px; units are shown
+  at ~1.3×. Reference bunny height ≈ 66 rig px to the top of the head, ≈ 88 with ears → paint the whole bunny
+  ≈ 180 px tall at 2×. Gallery zooms to ~3.6×, so 2× parts look slightly soft there; 3× (`pxPerRig: 3`) is fine.
+- Each part is its own PNG with transparent padding; include the part's outline. Every joint needs OVERLAP: the
+  child must extend past its joint under/over the parent (round shoulder caps, ear bases tucked under the head,
+  head bottom covering the top of the body, feet tucked under the body) so rotating parts never show gaps.
+- Draw limbs/ears in their REST pose (arms hang down, ears up). Rest angles come from the rig (arm rest rotation,
+  ear tilt), so a part rotates around its pivot.
+- Faces: either separate `face_<expr>.png` overlays (same canvas size + pivot as head.png; expressions `neutral`,
+  `blink`, `sleepy`, `attack`, `cast`, `hurt`, `ko`; missing ones fall back to neutral) or paint the face on
+  head.png and set `"proceduralFace": false`. With neither, the procedural face is drawn over the bitmap head.
+- hat / face PNGs are positioned by their pivot = the **neck joint**, i.e. use the same canvas and pivot as head.png.
+
+**Part names** (L/R = screen left/right for a rig facing right: L = near side, R = far side)
+`body, head, face_<expr>, hat, earL, earR, armF (near arm, in front of the body), armB (far arm, behind), footL, footR,
+tail, tail2 (enemies), prop (held item), scarf (body accessory), scarfTail`. Any other name becomes an extra slot on
+`"bone"` (default body).
+
+**rig.json**
+```json
+{
+  "id": "rina",
+  "pxPerRig": 2,                          // PNG px per rig px (default 2)
+  "replaceAll": false,                    // true: drop procedural parts this set doesn't replace (face excepted)
+  "proceduralFace": true,                 // false: no procedural face over a bitmap head
+  "parts": {
+    "body":  { "pivot": [42, 72],  "at": [0, -2],   "z": 20 },
+    "head":  { "pivot": [56, 104], "at": [2, -30],  "z": 30 },
+    "earL":  { "pivot": [36, 60],  "at": [-5, -60] },
+    "prop":  { "pivot": [24, 30] },
+    "bow":   { "pivot": [10, 10], "bone": "head", "z": 33, "file": "ribbon.png" }
+  },
+  "anchors": { "muzzle": [0.3, -12.8], "glow": [2.5, 0], "bandTipA": [-3.4, -12.9], "bandTipB": [3.9, -13.4], "bandRest": [0.3, -12.5] }
+}
+```
+- `pivot`: the joint inside the PNG, in PNG pixels (texture origin).
+- `at` (optional, primary parts only): where that joint sits in absolute rig px at rest (ground (0,0), facing right).
+  It moves the bone; children keep their offsets. Without `at` the default skeleton joint is used (tables above).
+- `z` (optional): draw order override. `file` (optional): PNG name (default `<part>.png`).
+- `anchors` (optional): prop-local rig px for the projectile muzzle, the skill glow and the slingshot band when a
+  bitmap prop differs from the procedural one.
+
+**Splitting AI art into parts** (MiniMax etc.): generate a full-body turnaround-free side view on a plain
+background, then cut layers with overlap (repaint the hidden area under each cut, e.g. the body top under the head,
+the shoulder under the arm). Export each layer as a PNG at the same scale, measure pivots in an image editor, list
+them in rig.json. Check in the gallery (`?gallery=1&rigbase=...`) that idle / attack / KO show no gaps.
 
 ## State timings (game seconds; 2×/3× scale everything)
 | state | duration | key moments |
@@ -135,11 +219,15 @@ Paint parts like `weaselParts()` (body, head, 4 faces neutral/attack/hurt/ko, ea
   skill FX for the 18 other skills in side view, portraits/cards from the new art (render a rig to a texture).
 - Mobile portrait: decide between letterboxed landscape or a rotated layout.
 - Possibly bake rig parts into one atlas per character (now ~12 small canvases each, ~45 total, all < 1 s).
+- Two damage numbers on the same target in the same frame can overlap (random x jitter only); stagger them.
+- The bitmap loader has been tested with the exported sample set (identical render); `at` overrides and
+  `replaceAll` are implemented but not yet exercised by a real hand-made set.
 - `ctx.filter` blur is used for the soft watercolor edges; browsers without canvas filters (old Safari) get
   hard-edged blots (still fine, slightly less soft).
 - Logic is untouched; `Run.acc` is private, so the view derives the interpolation alpha from the game seconds it fed.
 
 ## Screenshots / videos (Playwright headless Chromium, `--use-gl=angle --use-angle=swiftshader`)
 `reports/proto-battle.png` (1920×1080 mid-wave), `proto-battle-1280.png` (1280×720), `proto-battle-zoom.png`
-(2× crop), `proto-gallery.png`, `proto-gallery-1280.png`, `proto-gallery.mp4`, `proto-battle.mp4`,
-`proto-gallery.gif` (frame-stepped at 25 fps via `__proto.step`, H.264 yuv420p).
+(2× crop), `proto-gallery.png`, `proto-gallery-1280.png`, `proto-gallery-bitmap-rina.png` (bitmap sample set),
+`proto-gallery.mp4` (8 s), `proto-battle.mp4` (6 s from t = 10.5 s), `proto-gallery.gif` (4 s, 900 px)
+— frame-stepped at 25 fps via `__proto.pause()/step()`, H.264 yuv420p.
