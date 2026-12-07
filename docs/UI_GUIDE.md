@@ -12,9 +12,9 @@
 | 화면 | 파일 | 상태 | 고칠 점 |
 | --- | --- | --- | --- |
 | 전투 | `src/ui/scenes/GameScene.ts`, `src/ui/game/*` | 가로 1920×1080. 상단 간판과 하단 패널 정렬, 공통 크림 상점 카드와 기능별 버튼 색 적용 | 수채화 아이템·유물과 기존 HUD 아이콘의 그림체 통일(ART-001) |
-| 타이틀 | `src/ui/scenes/TitleScene.ts` | 세로 디자인을 가운데 띠로 표시 | 가로로 다시 배치 |
-| 마을 꾸미기 | `src/ui/scenes/MetaScene.ts` | 세로 띠 | 가로로 다시 배치 |
-| 결과 | `src/ui/scenes/ResultScene.ts` | 세로 띠 | 가로로 다시 배치 |
+| 타이틀 | `src/ui/scenes/TitleScene.ts` | 가로 1920×1080. 왼쪽에 로고와 토끼, 오른쪽에 난이도·시작·마을 버튼과 기록 | — |
+| 마을 꾸미기 | `src/ui/scenes/MetaScene.ts` | 가로 1920×1080. 왼쪽 지도에서 건물을 고르고 오른쪽 패널에서 단계와 구매 조건 확인 | — |
+| 결과 | `src/ui/scenes/ResultScene.ts` | 가로 1920×1080. 왼쪽에 승패와 최종 배치, 오른쪽에 보상·유물·기록, 하단에 이동·재시작 버튼 | — |
 | 유닛 정보·유물 선택·족보·확률 | `src/ui/game/panels.ts` | 720px 폭 디자인을 가운데 표시 | 가로에 맞게 넓히기 |
 
 ## 검수

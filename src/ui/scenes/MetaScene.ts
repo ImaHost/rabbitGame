@@ -1,12 +1,7 @@
-// v0.6 meta screen: the bunny village you build (Rogue Legacy 2 manor / BALL x PIT town style).
-// A painted map (bg_village) with the 8 buildings at VILLAGE_PLOTS. Each building's art changes with its
-// level (construction site → small → bigger → max with flags and glow). Tap a building → a parchment
-// panel slides up with its level track and a big build button; buying plays a build animation
-// (clovers fly in, hammer + dust, the building grows) and recruit levels reveal the new bunnies.
 import Phaser from 'phaser';
-import { PORTRAIT_W as GAME_W, PORTRAIT_H as GAME_H } from '../../config';
-import { portraitCamera } from '../portrait';
-import { ART, VILLAGE_PLOTS, BLD_ANCHOR, stageFor } from '../../art';
+import { GAME_W, GAME_H } from '../../config';
+import { menuBackground } from '../menuBackground';
+import { ART, BLD_ANCHOR, stageFor } from '../../art';
 import {
   BUILDINGS, BUILDING_BY_ID, RARITY_COLOR, RARITY_LABEL, ROLE_LABEL, UNIT_BY_ID, UPGRADE_BY_ID, buyUpgrade, canBuyUpgrade, saveMeta, synergyOfRole,
   type BuildingDef, type BuildingId, type MetaState, type UpgradeDef,
@@ -17,9 +12,23 @@ import { getMeta, session } from '../session';
 import { sfx } from '../../audio/sfx';
 
 const UI_DEPTH = 500;
-const PANEL_Y = 596;          // top of the slide-up building panel
-const PANEL_H = GAME_H - PANEL_Y;
-const SHARD_ICON = { x: 512, y: 50 };
+const PANEL_X = 1150;
+const PANEL_Y = 124;
+const PANEL_W = 722;
+const PANEL_H = 820;
+const SHARD_ICON = { x: 1644, y: 57 };
+
+// 건물마다 지도에서 클릭할 위치와 텍스처 배율을 지정합니다.
+const PLOTS: Record<BuildingId, { x: number; y: number; s: number }> = {
+  townHall: { x: 168, y: 454, s: 1.05 },
+  carrotBarn: { x: 432, y: 454, s: 0.92 },
+  fence: { x: 696, y: 454, s: 0.92 },
+  trainingYard: { x: 960, y: 454, s: 0.92 },
+  market: { x: 168, y: 780, s: 0.92 },
+  cloverShrine: { x: 432, y: 780, s: 0.92 },
+  library: { x: 696, y: 780, s: 0.92 },
+  bunnySchool: { x: 960, y: 780, s: 0.92 },
+};
 
 interface BView {
   def: BuildingDef;
@@ -28,12 +37,6 @@ interface BView {
   plate: Phaser.GameObjects.Container;
   badge: Phaser.GameObjects.Container;
   stage: number;
-}
-
-/** Scroll-fix an object and (recursively) every child: input hit tests use each object's own scroll factor. */
-function pinAll(o: Phaser.GameObjects.GameObject): void {
-  (o as unknown as { setScrollFactor?: (x: number) => void }).setScrollFactor?.(0);
-  if (o instanceof Phaser.GameObjects.Container) for (const ch of o.list) pinAll(ch);
 }
 
 /** Levels owned (bought in order) and the next level id. */
@@ -77,13 +80,11 @@ function levelIcon(u: UpgradeDef): string {
 export class MetaScene extends Phaser.Scene {
   private views = new Map<BuildingId, BView>();
   private shardText!: Phaser.GameObjects.Text;
-  private shown = 0;
   private progText!: Phaser.GameObjects.Text;
   private progFill!: Phaser.GameObjects.Rectangle;
   private toaster!: Toaster;
   private panelRoot: Phaser.GameObjects.Container | null = null;
   private panelBody: Phaser.GameObjects.Container | null = null;
-  private veil: Phaser.GameObjects.Rectangle | null = null;
   private selected: BuildingId | null = null;
   private busy = false;
   private hint: Phaser.GameObjects.Container | null = null;
@@ -92,54 +93,48 @@ export class MetaScene extends Phaser.Scene {
   constructor() { super('Meta'); }
 
   create() {
-    portraitCamera(this);
-    this.views = new Map(); this.panelRoot = null; this.panelBody = null; this.veil = null; this.selected = null;
-    this.busy = false; this.hint = null; this.reveal = null;
-    const cam = this.cameras.main;
-    cam.setBackgroundColor('#9ccf66');
-    // portraitCamera zooms from the top-left corner; Phaser's bounds clamp assumes a centred zoom, so offset the bounds
-    cam.setBounds(-(cam.width / cam.zoom - cam.width) / 2, -(cam.height / cam.zoom - cam.height) / 2, GAME_W, GAME_H + 700);
-    cam.scrollY = 0;
+    this.views.clear();
+    this.panelRoot = null;
+    this.panelBody = null;
+    this.selected = null;
+    this.busy = false;
+    this.hint = null;
+    this.reveal = null;
     this.input.on('pointerdown', () => sfx.unlock());
 
-    // ---- world: the village map + buildings
-    this.add.image(0, 0, ART.bg.village).setOrigin(0).setDepth(0);
+    menuBackground(this, 'wcsrc_bg_village', ART.bg.village);
     for (const b of BUILDINGS) this.makeBuilding(b);
     this.ambient();
 
-    // ---- fixed UI: header (title, progress, clovers) + bottom buttons
     this.header();
-    this.toaster = new Toaster(this, 196, UI_DEPTH + 300, 2, true);
-    const back = new Button(this, 150, 1226, 230, 72, '돌아가기', { skin: 'dark', fontSize: 25, onClick: () => this.scene.start('Title') });
-    const start = new Button(this, 486, 1226, 380, 72, '게임 시작', { skin: 'gold', fontSize: 28, serif: true, onClick: () => this.scene.start('Game', { difficulty: session.difficulty }) });
-    for (const btn of [back, start]) { pinAll(btn); btn.setDepth(UI_DEPTH); }
+    this.toaster = new Toaster(this, 205, UI_DEPTH + 300, 2);
+    this.toaster.cx = 565;
+    new Button(this, 188, 1005, 280, 72, '돌아가기', {
+      skin: 'dark', fontSize: 28, onClick: () => this.scene.start('Title'),
+    }).setDepth(UI_DEPTH);
+    new Button(this, 1692, 1005, 360, 72, '게임 시작', {
+      skin: 'gold', fontSize: 32, serif: true, onClick: () => this.scene.start('Game', { difficulty: session.difficulty }),
+    }).setDepth(UI_DEPTH);
     this.refreshAll(false);
+    this.openPanel('townHall');
     this.cameras.main.fadeIn(250, 58, 34, 20);
   }
 
-  // ------------------------------------------------------------------ header
   private header() {
-    const g = this.add.graphics().setScrollFactor(0).setDepth(UI_DEPTH);
-    g.fillGradientStyle(0xc48a52, 0xc48a52, 0x8a5530, 0x8a5530, 1).fillRect(0, 0, GAME_W, 108);
-    g.fillStyle(0xe8b47a, 1).fillRect(0, 0, GAME_W, 3);
-    g.lineStyle(1, 0x5c3519, 0.3).lineBetween(0, 36, GAME_W, 36).lineBetween(0, 72, GAME_W, 72);
-    g.fillStyle(0x4a2c1a, 1).fillRect(0, 104, GAME_W, 4);
-    g.fillStyle(0x3a2214, 0.3).fillRect(0, 108, GAME_W, 5);
-    for (const x of [8, 712]) g.fillStyle(0x5c3519, 1).fillCircle(x, 12, 2.4).fillCircle(x, 94, 2.4);
-    const fx = (o: Phaser.GameObjects.GameObject & { setScrollFactor(x: number): unknown; setDepth(d: number): unknown }) => { o.setScrollFactor(0); o.setDepth(UI_DEPTH + 1); return o; };
-    fx(this.add.image(46, 52, ART.deco.rabbit).setDisplaySize(62, 62).setAngle(-8));
-    fx(text(this, 86, 36, '토끼 마을', 36, TXT.honey, { serif: true, stroke: INK_STROKE, strokeThickness: 7 }).setOrigin(0, 0.5));
-    // progress: 마을 발전도 n/total
-    fx(text(this, 88, 80, '마을 발전도', 24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 3 }).setOrigin(0, 0.5));
-    fx(this.add.rectangle(212, 80, 170, 14, 0x3a2214, 0.9).setOrigin(0, 0.5).setStrokeStyle(2, 0x4a2c1a, 1));
-    this.progFill = fx(this.add.rectangle(213, 80, 168, 10, COL.leaf, 1).setOrigin(0, 0.5)) as Phaser.GameObjects.Rectangle;
-    this.progText = fx(text(this, 392, 80, '', 24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }).setOrigin(0, 0.5)) as Phaser.GameObjects.Text;
-    // clover purse
-    const p = panel(this, 470, 26, 228, 54); fx(p);
-    fx(this.add.image(SHARD_ICON.x, SHARD_ICON.y + 3, ART.icon.shard).setDisplaySize(40, 40));
-    this.shardText = fx(text(this, 540, 53, '', 28, TXT.good, { bold: true }).setOrigin(0, 0.5)) as Phaser.GameObjects.Text;
-    fx(text(this, 690, 53, '클로버', 24, TXT.dim, { bold: true }).setOrigin(1, 0.5));
-    this.shown = getMeta().shards;
+    panel(this, 48, 22, 398, 70).setDepth(UI_DEPTH);
+    this.add.image(98, 55, ART.deco.rabbit).setDisplaySize(52, 52).setDepth(UI_DEPTH + 1);
+    text(this, 140, 56, '토끼 마을', 36, TXT.main, { serif: true }).setOrigin(0, 0.5).setDepth(UI_DEPTH + 1);
+
+    panel(this, 680, 22, 560, 70).setDepth(UI_DEPTH);
+    text(this, 716, 56, '마을 발전도', 26, TXT.main, { bold: true }).setOrigin(0, 0.5).setDepth(UI_DEPTH + 1);
+    this.add.rectangle(886, 56, 236, 16, COL.panel3).setOrigin(0, 0.5).setDepth(UI_DEPTH + 1);
+    this.progFill = this.add.rectangle(886, 56, 236, 12, COL.leaf).setOrigin(0, 0.5).setDepth(UI_DEPTH + 2);
+    this.progText = text(this, 1208, 56, '', 24, TXT.main, { bold: true }).setOrigin(1, 0.5).setDepth(UI_DEPTH + 1);
+
+    panel(this, 1602, 22, 270, 70).setDepth(UI_DEPTH);
+    this.add.image(SHARD_ICON.x, SHARD_ICON.y, ART.icon.shard).setDisplaySize(40, 40).setDepth(UI_DEPTH + 1);
+    text(this, 1680, 56, '클로버', 26, TXT.main, { bold: true }).setOrigin(0, 0.5).setDepth(UI_DEPTH + 1);
+    this.shardText = text(this, 1840, 56, '', 30, TXT.good, { bold: true }).setOrigin(1, 0.5).setDepth(UI_DEPTH + 1);
   }
 
   private progress(meta: MetaState) {
@@ -150,7 +145,7 @@ export class MetaScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ buildings on the map
   private makeBuilding(def: BuildingDef) {
-    const p = VILLAGE_PLOTS[def.id] ?? { x: 360, y: 640, s: 0.9 };
+    const p = PLOTS[def.id];
     const aura = this.add.image(p.x, p.y - 100 * p.s, ART.fx2.glow).setTint(0xffe08a).setDisplaySize(300 * p.s, 260 * p.s).setAlpha(0).setDepth(p.y / 10 - 1);
     const img = this.add.image(p.x, p.y, ART.building(def.id, 0)).setOrigin(BLD_ANCHOR.x / 260, BLD_ANCHOR.y / 240).setScale(p.s).setDepth(p.y / 10);
     const plate = this.add.container(p.x, p.y + 22).setDepth(200 + p.y / 10);
@@ -161,10 +156,10 @@ export class MetaScene extends Phaser.Scene {
     badge.add([bglow, bcirc, bicon]);
     this.tweens.add({ targets: badge, y: badge.y - 8, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.tweens.add({ targets: bglow, alpha: 0.25, duration: 620, yoyo: true, repeat: -1 });
-    const hit = this.add.zone(p.x, p.y - 92 * p.s, 220 * p.s, 220 * p.s).setDepth(300);
+    const hit = this.add.zone(p.x, p.y - 77 * p.s, 240, 250).setDepth(300);
     hit.setInteractive({ useHandCursor: true });
     let pressed = false;
-    hit.on('pointerdown', () => { if (this.panelRoot || this.busy || this.reveal) return; pressed = true; img.setScale(p.s * 0.97); });
+    hit.on('pointerdown', () => { if (this.busy || this.reveal) return; pressed = true; img.setScale(p.s * 0.97); });
     hit.on('pointerout', () => { pressed = false; img.setScale(p.s); });
     hit.on('pointerup', () => {
       img.setScale(p.s);
@@ -181,9 +176,9 @@ export class MetaScene extends Phaser.Scene {
     for (const v of this.views.values()) this.refreshBuilding(v, meta, animate);
     const { have, total } = this.progress(meta);
     this.progText.setText(`${have}/${total}`);
-    const w = 168 * (total ? have / total : 0);
+    const w = 236 * (total ? have / total : 0);
     if (animate) this.tweens.add({ targets: this.progFill, displayWidth: Math.max(0.01, w), duration: 500, ease: 'Cubic.out' });
-    else this.progFill.setDisplaySize(Math.max(0.01, w), 10);
+    else this.progFill.setDisplaySize(Math.max(0.01, w), 12);
     if (!animate) this.shardText.setText(`${meta.shards}`);
     this.tutorialHint(meta);
   }
@@ -199,11 +194,11 @@ export class MetaScene extends Phaser.Scene {
     // name plate: name + one pip per level (or a padlock while the town hall is missing)
     v.plate.removeAll(true);
     const hallMissing = v.def.id !== 'townHall' && !meta.owned.includes('unseal');
-    const name = this.add.text(0, 0, v.def.name, style(24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 3 })).setOrigin(0, 0.5);
+    const name = this.add.text(0, 0, v.def.name, style(24, TXT.main, { bold: true })).setOrigin(0, 0.5);
     const pipW = max * 13;
     const lead = hallMissing ? 22 : 0;
     const w = lead + name.width + 12 + pipW + 22;
-    v.plate.add(slice(this, 0, 0, w, 32, 'dark'));
+    v.plate.add(slice(this, 0, 0, w, 40, this.selected === v.def.id ? 'mint' : 'dark'));
     let x = -w / 2 + 11;
     if (hallMissing) { v.plate.add(this.add.image(x + 9, -1, ART.icon.lock).setDisplaySize(18, 18)); x += lead; }
     name.setPosition(x, -2); v.plate.add(name); x += name.width + 12;
@@ -219,8 +214,8 @@ export class MetaScene extends Phaser.Scene {
     const need = !meta.owned.includes('unseal');
     if (!need) { this.hint?.destroy(); this.hint = null; return; }
     if (this.hint) return;
-    const p = VILLAGE_PLOTS.townHall;
-    const c = this.add.container(p.x, p.y - 250 * p.s).setDepth(400);
+    const p = PLOTS.townHall;
+    const c = this.add.container(p.x + 64, p.y - 265 * p.s).setDepth(400);
     const t = this.add.text(0, -2, '마을 회관부터 지어 보세요!', style(24, TXT.main, { bold: true }));
     t.setOrigin(0.5);
     const bw = t.width + 36;
@@ -234,7 +229,7 @@ export class MetaScene extends Phaser.Scene {
   /** Little life on the map: drifting fireflies. */
   private ambient() {
     for (let i = 0; i < 14; i++) {
-      const x = 40 + Math.random() * 640, y = 330 + Math.random() * 820;
+      const x = 40 + Math.random() * 1030, y = 220 + Math.random() * 650;
       const f = this.add.image(x, y, ART.fx2.spark).setDisplaySize(10, 10).setTint(0xfff3a0).setAlpha(0).setDepth(250).setBlendMode(Phaser.BlendModes.ADD);
       this.tweens.add({ targets: f, alpha: { from: 0, to: 0.9 }, x: x + (Math.random() - 0.5) * 60, y: y - 20 - Math.random() * 30, duration: 1800 + Math.random() * 1600, yoyo: true, repeat: -1, delay: Math.random() * 2000, ease: 'Sine.inOut' });
     }
@@ -243,46 +238,31 @@ export class MetaScene extends Phaser.Scene {
   // ------------------------------------------------------------------ building panel
   private openPanel(id: BuildingId) {
     if (this.busy) return;
+    const previous = this.selected;
+    const meta = getMeta();
     this.selected = id;
-    const p = VILLAGE_PLOTS[id];
-    const target = Phaser.Math.Clamp(p.y - 500, 0, 640);
-    this.tweens.add({ targets: this.cameras.main, scrollY: target, duration: 380, ease: 'Cubic.out' });
-    if (!this.veil) {
-      this.veil = this.add.rectangle(0, 0, GAME_W, PANEL_Y, 0x2a1a10, 0).setOrigin(0).setScrollFactor(0).setDepth(UI_DEPTH + 40).setInteractive();
-      this.veil.on('pointerup', () => this.closePanel());
-      this.tweens.add({ targets: this.veil, fillAlpha: 0.18, duration: 250 });
-    }
-    // selected building pulses
-    const v = this.views.get(id)!;
-    this.tweens.add({ targets: v.img, scaleX: p.s * 1.05, scaleY: p.s * 1.05, duration: 140, yoyo: true });
-    const fresh = !this.panelRoot;
-    if (fresh) {
-      this.panelRoot = this.add.container(0, 0).setScrollFactor(0).setDepth(UI_DEPTH + 50);
-      const bg = panel(this, 8, PANEL_Y, GAME_W - 16, PANEL_H + 30);
-      const swallow = this.add.zone(8, PANEL_Y, GAME_W - 16, PANEL_H).setOrigin(0).setInteractive();
-      this.panelRoot.add([bg, swallow]);
-      // close button (drawn X)
-      const cb = this.add.container(GAME_W - 46, PANEL_Y + 40);
-      const cc = this.add.circle(0, 0, 22, 0x8a5530, 1).setStrokeStyle(3, 0x4a2c1a, 1);
-      const xg = this.add.graphics(); xg.lineStyle(5, 0xfff6e2, 1).lineBetween(-8, -8, 8, 8).lineBetween(8, -8, -8, 8);
-      cb.add([cc, xg]); cc.setInteractive({ useHandCursor: true }); cc.on('pointerup', () => this.closePanel());
-      this.panelRoot.add(cb);
+    if (previous && previous !== id) this.refreshBuilding(this.views.get(previous)!, meta, false);
+    this.refreshBuilding(this.views.get(id)!, meta, false);
+    if (!this.panelRoot) {
+      this.panelRoot = this.add.container(PANEL_X, 0).setDepth(UI_DEPTH + 50);
+      this.panelRoot.add(panel(this, 0, PANEL_Y, PANEL_W, PANEL_H));
+      const close = new Button(this, PANEL_W - 56, PANEL_Y + 48, 64, 56, '×', {
+        skin: 'dark', fontSize: 30, onClick: () => this.closePanel(),
+      });
       this.panelBody = this.add.container(0, 0);
-      this.panelRoot.add(this.panelBody);
-      this.panelRoot.y = PANEL_H + 40;
-      this.tweens.add({ targets: this.panelRoot, y: 0, duration: 360, ease: 'Back.out', easeParams: [0.8] });
+      this.panelRoot.add([this.panelBody, close]);
     }
     this.renderPanel(id, false);
-    if (this.panelRoot) pinAll(this.panelRoot);
   }
 
   private closePanel() {
     if (this.busy || !this.panelRoot) return;
-    const root = this.panelRoot, veil = this.veil;
-    this.panelRoot = null; this.panelBody = null; this.veil = null; this.selected = null;
-    this.tweens.add({ targets: root, y: PANEL_H + 40, duration: 260, ease: 'Cubic.in', onComplete: () => root.destroy() });
-    if (veil) this.tweens.add({ targets: veil, fillAlpha: 0, duration: 220, onComplete: () => veil.destroy() });
-    this.tweens.add({ targets: this.cameras.main, scrollY: 0, duration: 360, ease: 'Cubic.inOut' });
+    const previous = this.selected;
+    this.panelRoot.destroy();
+    this.panelRoot = null;
+    this.panelBody = null;
+    this.selected = null;
+    if (previous) this.refreshBuilding(this.views.get(previous)!, getMeta(), false);
   }
 
   private renderPanel(id: BuildingId, popLevel: boolean) {
@@ -303,18 +283,18 @@ export class MetaScene extends Phaser.Scene {
     body.add(nm);
     const chipTxt = lv >= max ? ` 최고 Lv.${max} ` : ` Lv.${lv} / ${max} `;
     body.add(s.add.text(nm.x + nm.width + 12, T + 54, chipTxt, style(24, '#ffffff', { bold: true, backgroundColor: lv >= max ? '#c2600e' : '#6e8a3e', stroke: INK_STROKE, strokeThickness: 2 })).setOrigin(0, 0.5));
-    body.add(s.add.text(228, T + 84, def.desc, style(24, TXT.dim, { bold: true, wordWrap: { width: 446, useAdvancedWrap: true }, lineSpacing: 3 })));
+    body.add(s.add.text(228, T + 84, def.desc, style(24, TXT.dim, { bold: true, wordWrap: { width: 418, useAdvancedWrap: true }, lineSpacing: 3 })));
     // level pips (bigger, under the description)
     for (let i = 0; i < max; i++) {
       const on = i < lv;
       body.add(s.add.image(240 + i * 36, T + 158, ART.icon.star).setDisplaySize(30, 30).setAlpha(on ? 1 : 0.25).setTint(on ? 0xffffff : 0x8a6646));
     }
-    body.add(rule(s, GAME_W / 2, T + 192, 560, 0.55));
+    body.add(rule(s, PANEL_W / 2, T + 192, 560, 0.55));
 
     // level track
     const ty = T + 206;
-    const avail = 1150 - ty;
-    const rh = Math.min(86, Math.floor(avail / max));
+    const avail = 432;
+    const rh = Math.min(108, Math.floor(avail / max));
     const lineG = s.add.graphics();
     body.add(lineG);
     lineG.lineStyle(6, 0x8a5530, 0.35).lineBetween(70, ty + rh / 2, 70, ty + rh * (max - 0.5));
@@ -327,7 +307,7 @@ export class MetaScene extends Phaser.Scene {
       const owned = br.kind === 'owned', isNext = uid === next;
       const row = s.add.container(0, cy);
       body.add(row);
-      const rw = GAME_W - 56, rhh = rh - 10;
+      const rw = PANEL_W - 56, rhh = rh - 10;
       row.add(slice(s, 28 + rw / 2, 0, rw, rhh, owned ? 'inset' : isNext ? 'panel' : 'inset'));
       if (!owned && !isNext) row.add(s.add.rectangle(28 + rw / 2, 0, rw - 8, rhh - 8, 0x8a6646, 0.12));
       if (isNext) {
@@ -352,18 +332,18 @@ export class MetaScene extends Phaser.Scene {
         if (!owned && !isNext) im.setAlpha(0.6);
         row.add(im);
       }
-      row.add(s.add.text(108, -rhh / 2 + 6, `Lv.${i + 1}`, style(24, owned ? TXT.good : TXT.dim, { bold: true })));
-      row.add(s.add.text(162, -rhh / 2 + 4, u.name, style(24, owned ? TXT.main : isNext ? TXT.main : TXT.dim, { bold: true })));
-      row.add(s.add.text(108, rhh / 2 - 6, u.desc, style(24, owned ? TXT.dim : isNext ? TXT.gold : TXT.faint, { bold: true, wordWrap: { width: 410, useAdvancedWrap: true } })).setOrigin(0, 1));
+      row.add(s.add.text(108, -rhh / 2 + 12, `Lv.${i + 1}`, style(24, owned ? TXT.good : TXT.dim, { bold: true })));
+      row.add(s.add.text(174, -rhh / 2 + 12, u.name, style(24, owned ? TXT.main : isNext ? TXT.main : TXT.dim, { bold: true })));
+      row.add(s.add.text(108, -rhh / 2 + 39, u.desc, style(23, owned ? TXT.dim : isNext ? TXT.gold : TXT.dim, { bold: true, wordWrap: { width: 418, useAdvancedWrap: true } })));
       // right: state
-      const rx = GAME_W - 44;
+      const rx = PANEL_W - 44;
       if (owned) {
         row.add(s.add.image(rx - 52, 0, ART.icon.star).setDisplaySize(30, 30));
         row.add(s.add.text(rx, 0, '완료', style(24, TXT.good, { bold: true })).setOrigin(1, 0.5));
       } else if (br.kind === 'hall' || br.kind === 'prev') {
         row.add(s.add.image(rx - 14, -12, ART.icon.lock).setDisplaySize(24, 24).setAlpha(0.8));
-        row.add(s.add.text(rx, 14, br.text, style(24, TXT.faint, { bold: true })).setOrigin(1, 0.5));
-        this.costTag(row, rx - 40, -12, u.cost, TXT.faint, 0.55, 24);
+        row.add(s.add.text(rx, 14, br.text, style(24, TXT.dim, { bold: true })).setOrigin(1, 0.5));
+        this.costTag(row, rx - 40, -12, u.cost, TXT.dim, 0.85, 24);
       } else {
         const ok = br.kind === null;
         this.costTag(row, rx, -6, u.cost, ok ? TXT.gold : TXT.bad, 1, 24);
@@ -377,22 +357,22 @@ export class MetaScene extends Phaser.Scene {
     });
 
     // big build button
-    const by = 1206;
-    const note = s.add.text(GAME_W / 2, by - 54, '지은 건물의 효과는 다음 게임부터 적용돼요', style(24, TXT.dim, { bold: true })).setOrigin(0.5);
+    const by = T + 746;
+    const note = s.add.text(PANEL_W / 2, by - 54, '지은 건물의 효과는 다음 게임부터 적용돼요', style(24, TXT.dim, { bold: true })).setOrigin(0.5);
     body.add(note);
     if (!next) {
-      const done = new Button(s, GAME_W / 2, by, 460, 76, '최고 레벨 달성!', { skin: 'arcane', fontSize: 27, serif: true, icon: ART.icon.star, iconSize: 36, onClick: () => this.celebrate(id) });
+      const done = new Button(s, PANEL_W / 2, by, 460, 76, '최고 레벨 달성!', { skin: 'arcane', fontSize: 27, serif: true, icon: ART.icon.star, iconSize: 36, onClick: () => this.celebrate(id) });
       body.add(done);
       return;
     }
     const nu = UPGRADE_BY_ID[next];
     const br = blockReason(meta, next);
     if (br.kind === 'hall') {
-      body.add(new Button(s, GAME_W / 2, by, 570, 76, '마을 회관 먼저 짓기', { skin: 'dark', fontSize: 25, icon: ART.building('townHall', 0), iconSize: 52, sub: '다른 건물은 마을 회관이 있어야 지을 수 있어요', subSize: 24, onClick: () => this.openPanel('townHall') }));
+      body.add(new Button(s, PANEL_W / 2, by, 570, 76, '마을 회관 먼저 짓기', { skin: 'dark', fontSize: 25, icon: ART.building('townHall', 0), iconSize: 52, sub: '다른 건물은 마을 회관이 있어야 지을 수 있어요', subSize: 24, onClick: () => this.openPanel('townHall') }));
       return;
     }
     const verb = lv === 0 ? '건설하기' : `Lv.${lv + 1} 업그레이드`;
-    const btn = new Button(s, GAME_W / 2, by, 460, 80, verb, {
+    const btn = new Button(s, PANEL_W / 2, by, 460, 80, verb, {
       skin: 'gold', fontSize: 28, serif: true, icon: ART.icon2.hammer, iconSize: 40,
       sub: br.kind === null ? `클로버 ${nu.cost}개 사용` : br.kind === 'shards' ? `클로버가 부족해요 (${meta.shards}/${nu.cost})` : br.text, subSize: 24,
       onClick: () => this.buy(id, next),
@@ -419,10 +399,8 @@ export class MetaScene extends Phaser.Scene {
     saveMeta(session.store, meta);
     this.busy = true;
     const v = this.views.get(id)!;
-    const p = VILLAGE_PLOTS[id];
-    const cam = this.cameras.main;
-    // screen-space point at the building's middle (the camera may still be panning: use its target)
-    const toScreen = () => ({ x: p.x, y: p.y - 90 * p.s - cam.scrollY });
+    const p = PLOTS[id];
+    const targetY = p.y - 90 * p.s;
     // 1) clovers fly from the purse to the building; the purse counts down
     const n = Math.min(12, 4 + Math.floor(u.cost / 6));
     for (let i = 0; i < n; i++) {
@@ -431,7 +409,7 @@ export class MetaScene extends Phaser.Scene {
       const midX = (sx + p.x) / 2 + (Math.random() - 0.5) * 220, midY = 140 + Math.random() * 120;
       this.tweens.add({
         targets: o, t: 1, duration: 560, delay: i * 40, ease: 'Sine.in',
-        onUpdate: () => { const d = toScreen(), t = o.t, q = 1 - t; c.setPosition(q * q * sx + 2 * q * t * midX + t * t * d.x, q * q * sy + 2 * q * t * midY + t * t * d.y); c.setAngle(t * 360); },
+        onUpdate: () => { const t = o.t, q = 1 - t; c.setPosition(q * q * sx + 2 * q * t * midX + t * t * p.x, q * q * sy + 2 * q * t * midY + t * t * targetY); c.setAngle(t * 360); },
         onComplete: () => { c.destroy(); if (i % 3 === 0) sfx.coin(0); },
       });
     }
@@ -476,7 +454,7 @@ export class MetaScene extends Phaser.Scene {
       this.floatWorld(p.x, p.y - 210 * p.s, label);
       this.toaster.show(`${u.name} — ${u.desc}`, TXT.gold, 2200);
       this.refreshAll(true);
-      if (this.selected === id) { this.renderPanel(id, true); if (this.panelRoot) pinAll(this.panelRoot); }
+      if (this.selected === id) this.renderPanel(id, true);
       const units = u.effect.unlockUnits ?? [];
       this.after(units.length ? 700 : 300, () => {
         this.busy = false;
@@ -492,7 +470,7 @@ export class MetaScene extends Phaser.Scene {
   }
 
   private celebrate(id: BuildingId) {
-    const p = VILLAGE_PLOTS[id];
+    const p = PLOTS[id];
     this.sparkleBurst(p.x, p.y - 100 * p.s, 10);
     sfx.click();
   }
@@ -532,18 +510,18 @@ export class MetaScene extends Phaser.Scene {
     const veil = s.add.rectangle(0, 0, GAME_W, GAME_H, 0x2a1a10, 0).setOrigin(0).setInteractive();
     root.add(veil);
     s.tweens.add({ targets: veil, fillAlpha: 0.86, duration: 260 });
-    const rays = s.add.image(GAME_W / 2, 640, ART.fx2.ray).setDisplaySize(900, 900).setTint(0xffe08a).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
+    const rays = s.add.image(GAME_W / 2, 520, ART.fx2.ray).setDisplaySize(900, 900).setTint(0xffe08a).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
     root.add(rays);
     s.tweens.add({ targets: rays, alpha: 0.35, duration: 500 });
     s.tweens.add({ targets: rays, angle: 360, duration: 24000, repeat: -1 });
-    const title = text(s, GAME_W / 2, 300, '새 토끼 친구 합류!', 48, TXT.honey, { serif: true, stroke: INK_STROKE, strokeThickness: 9 }).setScale(0.3);
+    const title = text(s, GAME_W / 2, 194, '새 토끼 친구 합류!', 48, TXT.honey, { serif: true, stroke: INK_STROKE, strokeThickness: 9 }).setScale(0.3);
     root.add(title);
     s.tweens.add({ targets: title, scale: 1, duration: 420, ease: 'Back.out' });
-    root.add(text(s, GAME_W / 2, 362, '이제 상점에 나오기 시작해요', 24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }));
+    root.add(text(s, GAME_W / 2, 256, '이제 상점에 나오기 시작해요', 24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }));
     const n = ids.length, gap = 300;
     ids.forEach((id, i) => {
       const def = UNIT_BY_ID[id];
-      const x = GAME_W / 2 + (i - (n - 1) / 2) * gap, y = 650;
+      const x = GAME_W / 2 + (i - (n - 1) / 2) * gap, y = 503;
       const card = s.add.container(x, y);
       root.add(card);
       const r = def?.rarity ?? 'common';
@@ -581,12 +559,21 @@ export class MetaScene extends Phaser.Scene {
         },
       });
     });
-    const ok = new Button(s, GAME_W / 2, 1010, 320, 78, '좋아요!', { skin: 'gold', fontSize: 30, serif: true, onClick: () => {
-      s.tweens.add({ targets: root, alpha: 0, duration: 220, onComplete: () => { root.destroy(); this.reveal = null; } });
-    } });
-    ok.setAlpha(0);
-    root.add(ok);
-    pinAll(root);
-    s.tweens.add({ targets: ok, alpha: 1, duration: 300, delay: 600 + n * 420 });
+    const ok = new Button(s, GAME_W / 2, 875, 320, 78, '좋아요!', {
+      skin: 'gold', fontSize: 30, serif: true, onClick: () => {
+        ok.setEnabled(false);
+        s.tweens.add({ targets: [root, ok], alpha: 0, duration: 220, onComplete: () => {
+          root.destroy();
+          ok.destroy();
+          this.reveal = null;
+        } });
+      },
+    });
+    // 전체 화면 입력막보다 위에 확인 버튼을 배치합니다.
+    ok.setDepth(UI_DEPTH + 401).setVisible(false);
+    this.after(600 + n * 420, () => {
+      ok.setVisible(true).setAlpha(0);
+      s.tweens.add({ targets: ok, alpha: 1, duration: 300 });
+    });
   }
 }
