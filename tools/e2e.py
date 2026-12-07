@@ -5,20 +5,11 @@ Usage: python3 tools/e2e.py  -> screenshots in reports/e2e-*.png, prints console
 """
 import json, time, sys
 from playwright.sync_api import sync_playwright
+from dd_page import VIEW, LAUNCH_ARGS, click_button, spot, drag
 
-URL = "http://127.0.0.1:4173/"
+URL = "http://localhost:4173/"   # localhost: Windows에서 vite preview는 ::1에만 붙어 127.0.0.1로는 안 열린다
 OUT = "reports/e2e-"
 errors = []
-
-def cell(lane, row):
-    return 100 + 52 + 104 * lane, 96 + 52 + 104 * row
-
-def drag(page, a, b):
-    page.mouse.move(*a); page.mouse.down()
-    for i in range(1, 13):
-        page.mouse.move(a[0] + (b[0] - a[0]) * i / 12, a[1] + (b[1] - a[1]) * i / 12)
-        time.sleep(0.02)
-    page.mouse.up()
 
 BOT_STEP = """() => {
   const c = window.__dd.getController(); if (!c) return 'no-controller';
@@ -52,28 +43,30 @@ def attach(page):
     page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
 
 with sync_playwright() as p:
-    b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader"])
+    b = p.chromium.launch(args=LAUNCH_ARGS)
     # ---------- Phase A ----------
-    ctx = b.new_context(viewport={"width": 720, "height": 1280})
+    ctx = b.new_context(viewport=VIEW)
     page = ctx.new_page(); attach(page)
     page.goto(URL); time.sleep(2.5)
     page.screenshot(path=OUT + "1-title.png")
-    page.mouse.click(175, 790); time.sleep(0.3)          # 쉬움
-    page.mouse.click(360, 970); time.sleep(2.5)          # 게임 시작
+    click_button(page, "쉬움", 0.3)
+    click_button(page, "게임 시작", 2.5)
     page.screenshot(path=OUT + "2-prep.png")
+    click_button(page, "주사위 굴리기", 4.5)             # 골드는 주사위를 굴려야 생긴다
+    click_button(page, "확인", 0.5)                      # 첫 판에는 굴린 뒤 족보 안내가 뜬다 (최대 2.7초 뒤)
     st = page.evaluate("() => { const s = window.__dd.getController().getState(); return {gold: s.gold, dice: s.dice.values, combo: s.dice.combo, shop: s.shop.slots.map(o => o && [o.defId, o.price])}; }")
     print("A prep:", st)
-    page.mouse.click(85, 1145); time.sleep(0.8)          # buy first shop card
-    page.mouse.click(245, 1145); time.sleep(0.8)         # buy second card if affordable
+    page.mouse.click(*spot(page, "shop", 0)); time.sleep(0.8)   # buy first shop card
+    page.mouse.click(*spot(page, "shop", 1)); time.sleep(0.8)   # buy second card if affordable
     units = page.evaluate("() => window.__dd.getController().getState().units.map(u => [u.defId, u.pos])")
     print("A units after buy:", units)
-    drag(page, (183, 1020), cell(2, 4)); time.sleep(0.6)
-    drag(page, (300, 1020), cell(1, 5)); time.sleep(0.6)
+    drag(page, spot(page, "bench", 0), spot(page, "cell", 2, 4)); time.sleep(0.6)
+    drag(page, spot(page, "bench", 1), spot(page, "cell", 1, 5)); time.sleep(0.6)
     page.screenshot(path=OUT + "3-placed.png")
     units = page.evaluate("() => window.__dd.getController().getState().units.map(u => [u.defId, u.pos])")
     print("A units after drag:", units)
-    page.mouse.click(360, 1250); time.sleep(0.4)         # 전투 시작
-    page.mouse.click(360, 1250); time.sleep(6)           # (second press if empty-board warning)
+    click_button(page, "전투 시작", 0.4)
+    click_button(page, "전투 시작", 6)                   # (second press if empty-board warning)
     page.screenshot(path=OUT + "4-battle.png")
     print("A phase:", page.evaluate("() => { const s = window.__dd.getController().getState(); return [s.phase, s.wave, s.baseHp, s.enemiesRemaining]; }"))
     ctx.close()
@@ -82,11 +75,11 @@ with sync_playwright() as p:
     meta = {"version": 1, "shards": 0, "owned": ["unseal", "unlockUnique", "unlockLegendary", "legendaryOdds", "startGold", "baseHp",
             "deploy1", "deploy2", "freeShopReroll", "freeDiceReroll", "comboBonus", "fourthDie"],
             "clears": [], "stats": {"runs": 3, "wins": 0, "bestWave": 12}}
-    ctx = b.new_context(viewport={"width": 720, "height": 1280})
+    ctx = b.new_context(viewport=VIEW)
     ctx.add_init_script(f"localStorage.setItem('dicedef.meta.v1', {json.dumps(json.dumps(meta))}); localStorage.setItem('dicedef.ui.difficulty','easy');")
     page = ctx.new_page(); attach(page)
     page.goto(URL); time.sleep(2.5)
-    page.mouse.click(360, 970); time.sleep(2.5)
+    click_button(page, "게임 시작", 2.5)
     last = None; shots = {5: False, 12: False}
     t0 = time.time()
     while time.time() - t0 < 600:

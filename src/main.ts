@@ -7,6 +7,7 @@ import { GameScene } from './ui/scenes/GameScene';
 import { ResultScene } from './ui/scenes/ResultScene';
 import { session } from './ui/session';
 import { BackdropScene } from './ui/portrait';
+import * as layout from './ui/game/layout';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -21,4 +22,4 @@ const game = new Phaser.Game({
 });
 
 // Debug hook for automated testing.
-(window as any).__dd = { game, getController: () => session.controller };
+(window as any).__dd = { game, getController: () => session.controller, layout }; // layout: tools/dd_page.py가 칸 좌표를 여기서 읽는다
