@@ -81,6 +81,14 @@ export const COMBO_COL: Record<ComboKind, { n: number; s: string; d: string }> =
 
 export const hexStr = (n: number) => '#' + n.toString(16).padStart(6, '0');
 export const rarityHex = (r: Rarity) => hexStr(RARITY_COLOR[r]);
+/** 상점 카드와 확률표에 공통으로 쓰는 등급 색상. */
+export const SHOP_RARITY_COLOR: Record<Rarity, number> = {
+  common: 0xead4ae,
+  rare: 0xb9d69a,
+  magic: 0xbfddf0,
+  unique: 0xf2b8c4,
+  legendary: 0xf5d98d,
+};
 /** Blend a 0xRRGGBB color toward the warm ink (k=0 → unchanged, 1 → ink). Readable accent text on parchment. */
 export function deepen(n: number, k = 0.4): string {
   const ink = [0x4a, 0x2c, 0x1a];

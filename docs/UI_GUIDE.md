@@ -11,7 +11,7 @@
 ## 화면
 | 화면 | 파일 | 상태 | 고칠 점 |
 | --- | --- | --- | --- |
-| 전투 | `src/ui/scenes/GameScene.ts`, `src/ui/game/*` | 가로 1920×1080, 새 색상 적용 | 작은 글자, 상점 카드 틀(등급 색)이 예전 그림체, 아이콘 혼용 |
+| 전투 | `src/ui/scenes/GameScene.ts`, `src/ui/game/*` | 가로 1920×1080. 상단 간판과 하단 패널 정렬, 공통 크림 상점 카드와 기능별 버튼 색 적용 | 수채화 아이템·유물과 기존 HUD 아이콘의 그림체 통일(ART-001) |
 | 타이틀 | `src/ui/scenes/TitleScene.ts` | 세로 디자인을 가운데 띠로 표시 | 가로로 다시 배치 |
 | 마을 꾸미기 | `src/ui/scenes/MetaScene.ts` | 세로 띠 | 가로로 다시 배치 |
 | 결과 | `src/ui/scenes/ResultScene.ts` | 세로 띠 | 가로로 다시 배치 |

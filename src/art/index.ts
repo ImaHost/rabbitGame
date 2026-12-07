@@ -44,7 +44,8 @@ export const ART = {
     inset: 'ui_inset',            // 64x64   recessed tan parchment slot (bench slots, dice well, shop slot)
     btnGold: 'ui_btn_gold',       // 120x56  primary button (carrot/honey candy, dark brown text)
     btnDark: 'ui_btn_dark',       // 120x56  secondary button (warm wood, cream text)
-    btnArcane: 'ui_btn_arcane',   // 120x56  special button (leaf green, cream text)
+    btnArcane: 'ui_btn_arcane',   // 120x56  안내 및 새로고침
+    btnMint: 'ui_btn_mint',       // 120x56  선택 및 강화
     chip: 'ui_chip',              // 64x32   small dark chip (lane preview counts)
     chipElite: 'ui_chip_elite',   // 64x32   gold chip (elite)
     chipBoss: 'ui_chip_boss',     // 64x32   crimson chip (boss)
@@ -60,7 +61,7 @@ export const ART = {
 export const UI_SLICE: Record<string, [number, number, number, number]> = {
   ui_panel: [24, 24, 24, 24], ui_inset: [16, 16, 16, 16],
   // buttons: 16 (was 20) so they still slice cleanly down to 32 px tall
-  ui_btn_gold: [16, 16, 16, 16], ui_btn_dark: [16, 16, 16, 16], ui_btn_arcane: [16, 16, 16, 16],
+  ui_btn_gold: [16, 16, 16, 16], ui_btn_dark: [16, 16, 16, 16], ui_btn_arcane: [16, 16, 16, 16], ui_btn_mint: [16, 16, 16, 16],
   ui_chip: [12, 12, 12, 12], ui_chip_elite: [12, 12, 12, 12], ui_chip_boss: [12, 12, 12, 12],
   // shop card frames (same insets the v1 UI already uses)
   frame_common: FRAME_SLICE, frame_rare: FRAME_SLICE, frame_magic: FRAME_SLICE, frame_unique: FRAME_SLICE, frame_legendary: FRAME_SLICE,
@@ -115,6 +116,7 @@ export function registerArt(scene: Phaser.Scene): void {
   canvasTex(scene, ART.ui.btnGold, 120, 56, ctx => drawButton(ctx, 'gold', 120, 56));
   canvasTex(scene, ART.ui.btnDark, 120, 56, ctx => drawButton(ctx, 'dark', 120, 56));
   canvasTex(scene, ART.ui.btnArcane, 120, 56, ctx => drawButton(ctx, 'arcane', 120, 56));
+  canvasTex(scene, ART.ui.btnMint, 120, 56, ctx => drawButton(ctx, 'mint', 120, 56));
   canvasTex(scene, ART.ui.chip, 64, 32, ctx => drawChip(ctx, 'normal', 64, 32));
   canvasTex(scene, ART.ui.chipElite, 64, 32, ctx => drawChip(ctx, 'elite', 64, 32));
   canvasTex(scene, ART.ui.chipBoss, 64, 32, ctx => drawChip(ctx, 'boss', 64, 32));

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ART } from '../../art';
 import { C, COMBO_INFO, ITEM_BY_ID, ITEMS_PER_UNIT, RARITIES, RARITY_COLOR, RARITY_LABEL, RELIC_BY_ID, ROLE_LABEL, synergyOfRole, UNIT_BY_ID, type RunSnapshot, type UnitInstance } from '../../game';
-import { COL, COMBO_COL, TXT, INK_STROKE, deepen, style, text } from '../theme';
+import { COL, COMBO_COL, SHOP_RARITY_COLOR, TXT, INK_STROKE, deepen, style, text } from '../theme';
 import { Button, panel, rule, slice } from '../widgets';
 import { BX, H as SH, W as SW } from './layout';
 // Overlays keep their 720-wide portrait design and are shown centred on the 1920×1080 screen:
@@ -241,9 +241,9 @@ export class OddsPopup {
     RARITIES.forEach((r, i) => {
       const ry = y + 68 + i * 33;
       const pct = st.shop.odds[r] ?? 0;
-      root.add(s.add.text(x + 22, ry, RARITY_LABEL[r], style(20, deepen(RARITY_COLOR[r], 0.35), { bold: true })).setOrigin(0, 0.5));
+      root.add(s.add.text(x + 22, ry, RARITY_LABEL[r], style(20, TXT.main)).setOrigin(0, 0.5));
       root.add(s.add.rectangle(x + 112, ry, 150, 10, 0xe2c896, 1).setOrigin(0, 0.5).setStrokeStyle(1.5, COL.line, 1));
-      if (pct > 0) root.add(s.add.rectangle(x + 112, ry, Math.max(3, 150 * pct / 100), 10, RARITY_COLOR[r], 1).setOrigin(0, 0.5));
+      if (pct > 0) root.add(s.add.rectangle(x + 112, ry, Math.max(3, 150 * pct / 100), 10, SHOP_RARITY_COLOR[r], 1).setOrigin(0, 0.5));
       root.add(s.add.text(x + w - 20, ry, `${pct}%`, style(20, pct > 0 ? TXT.main : TXT.faint, { bold: true })).setOrigin(1, 0.5));
     });
     root.setAlpha(0);
@@ -273,7 +273,7 @@ export class ComboGuide {
     root.add(veil(s, 0.74, () => this.close()));
     root.add(panel(s, px, py, pw, ph));
     root.add(s.add.zone(px, py, pw, ph).setOrigin(0).setInteractive());
-    root.add(s.add.image(W / 2, py + 52, ART.icon2.dice).setDisplaySize(44, 44).setX(W / 2 - 62));
+    root.add(s.add.image(W / 2 - 62, py + 52, ART.die(5)).setDisplaySize(44, 44));
     root.add(text(s, W / 2 + 20, py + 52, '족보', 42, TXT.gold, { serif: true }));
     root.add(rule(s, W / 2, py + 92, 300, 0.9));
     root.add(text(s, W / 2, py + 134,
