@@ -6,6 +6,7 @@ import { MetaScene } from './ui/scenes/MetaScene';
 import { GameScene } from './ui/scenes/GameScene';
 import { ResultScene } from './ui/scenes/ResultScene';
 import { session } from './ui/session';
+import { BackdropScene } from './ui/portrait';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -16,7 +17,7 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { activePointers: 2 },
   render: { antialias: true },
-  scene: [BootScene, TitleScene, MetaScene, GameScene, ResultScene],
+  scene: [BootScene, BackdropScene, TitleScene, MetaScene, GameScene, ResultScene],
 });
 
 // Debug hook for automated testing.

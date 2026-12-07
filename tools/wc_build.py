@@ -18,9 +18,26 @@ from cutout import cutout  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'public', 'art', 'wc')
-MAX = {'unit': 360, 'enemy': 360, 'item': 220, 'relic': 220, 'bld': 560, 'bg': 1600}
-KIND = {'unit': 'unit', 'enemy': 'enemy', 'item': 'item', 'relic': 'relic', 'bld': 'bld', 'bg': 'bg'}
+MAX = {'unit': 360, 'enemy': 360, 'item': 220, 'relic': 220, 'bld': 560, 'bg': 1920, 'base': 640, 'gate': 900}
+KIND = {'unit': 'unit', 'enemy': 'enemy', 'item': 'item', 'relic': 'relic', 'bld': 'bld', 'bg': 'bg', 'base': 'base', 'gate': 'gate'}
 BG_ID = {'villagemap': 'village'}
+
+
+def field_composite(field: str, sky: str) -> Image.Image:
+    """1920x640 landscape battlefield: a strip of distant hills on top, the meadow below (soft seam)."""
+    W, H, HZ = 1920, 640, 96
+    g = Image.open(field).convert('RGB')
+    grass = g.crop((0, int(g.height * 0.62), g.width, g.height)).resize((W, H - HZ + 40), Image.LANCZOS)
+    out = Image.new('RGB', (W, H))
+    out.paste(grass, (0, HZ - 40))
+    if os.path.exists(sky):
+        k = Image.open(sky).convert('RGB')
+        hills = k.crop((0, int(k.height * 0.42), k.width, int(k.height * 0.74))).resize((W, HZ + 20), Image.LANCZOS)
+        mask = Image.new('L', (W, HZ + 20), 255)
+        for y in range(HZ - 40, HZ + 20):
+            mask.paste(int(255 * (1 - (y - (HZ - 40)) / 60)), (0, y, W, y + 1))
+        out.paste(hills, (0, 0), mask)
+    return out
 
 
 def main() -> None:
@@ -36,7 +53,11 @@ def main() -> None:
             print('missing', inp)
             continue
         tmp = os.path.join(OUT, f'.{name}.png')
-        if kind == 'bg':
+        if name == 'bg-sky':
+            continue  # only used inside the bg-field composite
+        if name == 'bg-field':
+            im = field_composite(inp, os.path.join(src, f"wc-bg-sky_{picks.get('bg-sky', 1)}.jpg"))
+        elif kind == 'bg':
             im = Image.open(inp).convert('RGB')
             aid = BG_ID.get(aid, aid)
         else:

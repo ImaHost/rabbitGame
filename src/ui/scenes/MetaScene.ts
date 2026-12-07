@@ -4,7 +4,8 @@
 // panel slides up with its level track and a big build button; buying plays a build animation
 // (clovers fly in, hammer + dust, the building grows) and recruit levels reveal the new bunnies.
 import Phaser from 'phaser';
-import { GAME_W, GAME_H } from '../../config';
+import { PORTRAIT_W as GAME_W, PORTRAIT_H as GAME_H } from '../../config';
+import { portraitCamera } from '../portrait';
 import { ART, VILLAGE_PLOTS, BLD_ANCHOR, stageFor } from '../../art';
 import {
   BUILDINGS, BUILDING_BY_ID, RARITY_COLOR, RARITY_LABEL, ROLE_LABEL, UNIT_BY_ID, UPGRADE_BY_ID, buyUpgrade, canBuyUpgrade, saveMeta, synergyOfRole,
@@ -91,11 +92,13 @@ export class MetaScene extends Phaser.Scene {
   constructor() { super('Meta'); }
 
   create() {
+    portraitCamera(this);
     this.views = new Map(); this.panelRoot = null; this.panelBody = null; this.veil = null; this.selected = null;
     this.busy = false; this.hint = null; this.reveal = null;
     const cam = this.cameras.main;
     cam.setBackgroundColor('#9ccf66');
-    cam.setBounds(0, 0, GAME_W, GAME_H + 700);
+    // portraitCamera zooms from the top-left corner; Phaser's bounds clamp assumes a centred zoom, so offset the bounds
+    cam.setBounds(-(cam.width / cam.zoom - cam.width) / 2, -(cam.height / cam.zoom - cam.height) / 2, GAME_W, GAME_H + 700);
     cam.scrollY = 0;
     this.input.on('pointerdown', () => sfx.unlock());
 

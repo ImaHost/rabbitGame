@@ -79,3 +79,11 @@ None blocking. Optional: a relic icon set (crests currently show the first sylla
 - Title/Result button renamed "토끼 마을 꾸미기".
 - Screenshots: `reports/v6-{title,meta,meta-panel-library,meta-after-buy,meta-panel-school,meta-recruit,meta-recruit2,meta-fresh,meta-fresh-panel,meta-build-anim,meta-townhall-built,meta-fuzz-end,prep,item-tip,item-drag,item-equipped,info,synergy-tip,prep-w3,battle,battle2,result}.png`. Script: `/tmp/v6/shots.py` (outside the repo). `tools/ui_fuzz.py 90`: 0 errors; a 160-tap random fuzz of the village: 0 errors.
 - Known: the shop item card can't show long descriptions (tap the bag token for the full text); item tier label "기본/고급/희귀" is UI-only wording.
+
+## v0.8 — landscape battle screen
+- Canvas 1920×1080. Logic is unchanged: lane → screen y (116 px lanes), logic y/row → screen x (130 px, `fieldX`), enemies walk right → left.
+- Left: village (wc `base-village`, shakes / splinters the fence on a leak, smokes and reddens as HP drops). Right: dungeon gate (wc `gate-dungeon`, drawn BEHIND enemies; they spawn inside the mouth). Field: `bg-field` composite (tools/wc_build.py `field_composite`).
+- Bottom strip: left block synergies (3-column grid, room for ~12), centre block = the old 720-wide dice/bench/shop/action design shifted by `BX`, right block relics + bag.
+- Overlays (unit info, relic choice, 족보, odds) keep the 720-wide design, centred through a root offset (panels.ts `OX/OY`).
+- Board sprites use `unit_hd_*` (256) / `enemy_hd_*` (224) textures.
+- TODO: Title / village / result are portrait columns (portraitCamera: viewport + zoom from the top-left; MetaScene offsets its camera bounds for that). tools/e2e.py and tools/ui_fuzz.py still click portrait coordinates and need updating.

@@ -7,6 +7,7 @@ import { BOARD, W, H } from './layout';
 const FX_DEPTH = 300;
 /** Middle of the board — banners land here. */
 export const BOARD_MID_Y = Math.round((BOARD.y0 + BOARD.y1) / 2);
+export const BOARD_MID_X = Math.round(W / 2);
 
 /** Short-lived visual effects. Everything self-destructs. */
 export class Fx {
@@ -154,7 +155,7 @@ export class Fx {
 
   /** Big serif announcement in the middle of the board. */
   banner(s: string, color: string, size = 52, hold = 900, y = BOARD_MID_Y - 60) {
-    const t = this.scene.add.text(360, y, s, style(size, bright(color), { serif: true, stroke: INK_STROKE, strokeThickness: 9,
+    const t = this.scene.add.text(BOARD_MID_X, y, s, style(size, bright(color), { serif: true, stroke: INK_STROKE, strokeThickness: 9,
       shadow: { offsetX: 0, offsetY: 4, color: 'rgba(58,34,20,0.6)', blur: 8, fill: true, stroke: true } })).setOrigin(0.5).setDepth(FX_DEPTH + 120);
     t.setScale(0.5).setAlpha(0);
     this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 260, ease: 'Back.out' });
@@ -173,7 +174,7 @@ export class Fx {
     const lvl = kind === 'triple' ? 3 : kind === 'straight' ? 2 : 1;
     const hold = lvl === 3 ? 1500 : lvl === 2 ? 1150 : 900;
     const cy = BOARD_MID_Y - 40;
-    const root = s.add.container(360, cy).setDepth(FX_DEPTH + 110);
+    const root = s.add.container(BOARD_MID_X, cy).setDepth(FX_DEPTH + 110);
     this.comboRoot = root;
 
     // rays behind
@@ -201,20 +202,20 @@ export class Fx {
 
     // particles + flash
     s.time.delayedCall(180, () => {
-      this.sparks(360, cy, col.n, 8 + lvl * 8, 180 + lvl * 60);
+      this.sparks(BOARD_MID_X, cy, col.n, 8 + lvl * 8, 180 + lvl * 60);
       this.screenFlash(col.n, 0.08 + lvl * 0.05, 220 + lvl * 80);
       if (lvl === 3) {
         s.cameras.main.shake(260, 0.006);
         for (let i = 0; i < 14; i++) {
           const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
           const d = 140 + Math.random() * 160;
-          const c = s.add.image(360, cy, ART.icon.gold).setDisplaySize(28, 28).setDepth(FX_DEPTH + 125);
-          this.tweens.add({ targets: c, x: 360 + Math.cos(a) * d, y: cy + Math.sin(a) * d * 0.7, angle: (Math.random() - 0.5) * 300, duration: 520, ease: 'Cubic.out' });
+          const c = s.add.image(BOARD_MID_X, cy, ART.icon.gold).setDisplaySize(28, 28).setDepth(FX_DEPTH + 125);
+          this.tweens.add({ targets: c, x: BOARD_MID_X + Math.cos(a) * d, y: cy + Math.sin(a) * d * 0.7, angle: (Math.random() - 0.5) * 300, duration: 520, ease: 'Cubic.out' });
           this.tweens.add({ targets: c, y: `+=${120 + Math.random() * 80}`, alpha: 0, delay: 480, duration: 520, ease: 'Quad.in', onComplete: () => c.destroy() });
         }
-        this.ring(360, cy, col.n, 40, 320, 700, 6);
+        this.ring(BOARD_MID_X, cy, col.n, 40, 320, 700, 6);
       } else if (lvl === 2) {
-        this.ring(360, cy, col.n, 40, 240, 560, 4);
+        this.ring(BOARD_MID_X, cy, col.n, 40, 240, 560, 4);
       }
     });
 

@@ -69,6 +69,7 @@ export class BootScene extends Phaser.Scene {
     registerArt(this);
     uiTextures(this);
     getMeta();
+    this.scene.launch('Backdrop');
     this.scene.start('Title');
   }
 }

@@ -3,17 +3,15 @@ import { ART } from '../../art';
 import { ENEMY_BY_ID, LANES, wavePreview, type LanePreview, type LanePreviewItem, type RunSnapshot } from '../../game';
 import { TXT, INK_STROKE, style, text } from '../theme';
 import { slice } from '../widgets';
-import { CELL, ZONE, laneX } from './layout';
+import { CELL, FIELD, GATE, W, ZONE, fieldY } from './layout';
 
 const ZONE_DEPTH = 8;
-// v0.6: 3 approach rows (ZONE y 56..296). Monsters step out of the forest gaps at y≈64.
-// Prep: the preview hangs from the top approach row (caption on the sky band, chips stacked top-down),
-// the lane total and a bobbing arrow sit below it, pointing down the lane toward the board.
-const CHIP_W = 74, CHIP_H = 24, CHIP_GAP = 2, BOSS_H = 52;
-const CAPTION_Y = ZONE.y0 + 10;     // on the sunset sky band
-const CHIPS_TOP = ZONE.y0 + 22;     // chips stack downwards from here (top approach row)
-const TOTAL_Y = ZONE.y0 + 118;      // lane total
-const ARROW_Y = ZONE.y0 + 146;      // arrow center (middle approach row)
+// v0.8 landscape: the approach rows are the strip x 1210..1600 in front of the dungeon gate.
+// Prep: each lane shows its coming enemies as a row of chips (gate side → board side: chips, total, arrow).
+const CHIP_W = 74, CHIP_H = 26, CHIP_GAP = 4, BOSS_H = 56;
+const CHIPS_RIGHT = ZONE.x1 - 150;      // chips are laid out leftwards from here
+const TOTAL_X = ZONE.x0 + 70;          // lane total
+const ARROW_X = ZONE.x0 + 28;          // arrow pointing left, toward the board
 const MAX_CHIPS = 3;
 
 interface LaneGfx {
@@ -23,7 +21,7 @@ interface LaneGfx {
   base: number;                     // resting alpha of the arrow for this wave
 }
 
-/** Enemy zone above the board: per-lane preview of the coming wave (prep), spawn arrows (battle). */
+/** Approach strip + dungeon gate: per-lane preview of the coming wave (prep), spawn arrows (battle). */
 export class EnemyZone {
   private chips: Phaser.GameObjects.Container;
   private caption: Phaser.GameObjects.Text;
@@ -32,24 +30,56 @@ export class EnemyZone {
   private sig = '';
   private mode: 'prep' | 'battle' | 'off' = 'off';
   private pressedLane = -1;
+  private gateGlow: Phaser.GameObjects.Image;
 
   constructor(private scene: Phaser.Scene, private onLaneInfo: (lane: number, msg: string) => void) {
     const s = scene;
-    s.add.image(ZONE.x0, ZONE.y0, ART.bg.enemyZone).setOrigin(0).setDisplaySize(ZONE.x1 - ZONE.x0, ZONE.y1 - ZONE.y0).setDepth(1);
-    // (v3: the trees in bg_enemy_zone separate the lanes; no drawn separators)
-    this.caption = text(s, (ZONE.x0 + ZONE.x1) / 2, CAPTION_Y, '', 15, TXT.honey, { bold: true, stroke: INK_STROKE, strokeThickness: 4 })
+    // ---- the dungeon gate: big, dark, drawn above the enemies so they step out of its mouth
+    this.gateGlow = s.add.image(GATE.cx - 60, GATE.cy, ART.fx2.glow).setTint(0x8a3cff).setBlendMode(Phaser.BlendModes.ADD)
+      .setDisplaySize(520, 760).setAlpha(0.22).setDepth(3);
+    s.tweens.add({ targets: this.gateGlow, alpha: 0.4, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    if (s.textures.exists('wcsrc_gate_dungeon')) {
+      // front-facing arch behind the enemies: they spawn inside the dark mouth and walk out
+      const im = s.add.image(GATE.cx - 120, GATE.cy + 6, 'wcsrc_gate_dungeon').setDepth(3);
+      im.setScale(650 / im.height);
+      this.gateGlow.setPosition(im.x, im.y).setDisplaySize(380, 420).setDepth(4);
+    } else {
+      const g = s.add.graphics().setDepth(40);
+      const x0 = GATE.x0, top = FIELD.y0 + 6, bot = FIELD.y1 - 4;
+      g.fillStyle(0x4b4658, 1).fillRoundedRect(x0, top, W - x0 + 40, bot - top, { tl: 150, bl: 40, tr: 0, br: 0 } as any);
+      g.fillStyle(0x625c72, 1).fillRoundedRect(x0 + 16, top + 14, W - x0, bot - top - 28, { tl: 130, bl: 30, tr: 0, br: 0 } as any);
+      g.fillStyle(0x0d0a14, 1).fillRoundedRect(x0 + 46, top + 60, W - x0, bot - top - 96, { tl: 120, bl: 20, tr: 0, br: 0 } as any);
+      // stone teeth along the top of the mouth, lanterns, vines
+      g.fillStyle(0x7a7388, 1);
+      for (let i = 0; i < 6; i++) g.fillTriangle(x0 + 70 + i * 44, top + 58, x0 + 110 + i * 44, top + 58, x0 + 90 + i * 44, top + 104);
+      for (const ly of [top + 150, bot - 150]) {
+        g.fillStyle(0x2a2030, 1).fillRoundedRect(x0 + 8, ly - 20, 30, 40, 6);
+        g.fillStyle(0xffc65a, 1).fillRoundedRect(x0 + 13, ly - 14, 20, 28, 4);
+        const lgw = s.add.image(x0 + 23, ly, ART.fx2.glow).setTint(0xffb040).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(130, 130).setAlpha(0.5).setDepth(41);
+        s.tweens.add({ targets: lgw, alpha: 0.8, duration: 700 + Math.random() * 400, yoyo: true, repeat: -1 });
+      }
+      g.lineStyle(6, 0x2f4a2a, 0.9);
+      for (let i = 0; i < 4; i++) { const vx = x0 + 30 + i * 70; g.beginPath(); g.moveTo(vx, top + 8); g.lineTo(vx + 14, top + 40 + i * 9); g.lineTo(vx - 6, top + 70 + i * 6); g.strokePath(); }
+      // glowing eyes in the dark
+      for (const [ex, ey] of [[x0 + 150, top + 250], [x0 + 230, top + 400]] as [number, number][]) {
+        const e1 = s.add.ellipse(ex, ey, 12, 7, 0xff5a4a, 1).setDepth(41), e2 = s.add.ellipse(ex + 26, ey, 12, 7, 0xff5a4a, 1).setDepth(41);
+        s.tweens.add({ targets: [e1, e2], alpha: 0, duration: 140, yoyo: true, repeat: -1, repeatDelay: 2600 + Math.random() * 2000 });
+      }
+    }
+    text(s, GATE.cx - 120, FIELD.y0 + 24, '던전 입구', 20, '#e6dcff', { serif: true, stroke: '#1a1026', strokeThickness: 5 }).setDepth(42);
+    this.caption = text(s, (ZONE.x0 + ZONE.x1) / 2, FIELD.y0 + 30, '', 18, TXT.honey, { bold: true, stroke: INK_STROKE, strokeThickness: 4 })
       .setDepth(ZONE_DEPTH + 1);
     this.chips = s.add.container(0, 0).setDepth(ZONE_DEPTH);
     for (let l = 0; l < LANES; l++) {
-      const x = laneX(l);
-      const glow = s.add.image(x, ARROW_Y - 2, ART.fx2.glow).setDisplaySize(64, 64).setTint(0xffa040)
+      const y = fieldY(l);
+      const glow = s.add.image(ARROW_X + 2, y, ART.fx2.glow).setDisplaySize(64, 64).setTint(0xffa040)
         .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(ZONE_DEPTH - 1);
-      const arrow = s.add.image(x, ARROW_Y, ART.ui.arrowDown).setDisplaySize(24, 34).setAlpha(0).setDepth(ZONE_DEPTH);
-      const total = text(s, x, TOTAL_Y, '', 18, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }).setDepth(ZONE_DEPTH + 1);
-      s.tweens.add({ targets: arrow, y: ARROW_Y + 4, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: l * 90 });
+      const arrow = s.add.image(ARROW_X, y, ART.ui.arrowDown).setDisplaySize(30, 42).setAngle(90).setAlpha(0).setDepth(ZONE_DEPTH);
+      const total = text(s, TOTAL_X, y, '', 24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 5 }).setDepth(ZONE_DEPTH + 1);
+      s.tweens.add({ targets: arrow, x: ARROW_X - 6, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: l * 90 });
       this.lanes.push({ arrow, glow, total, base: 0 });
       // tap a lane → names toast (only when the press also started here, so drops don't trigger it)
-      const hit = s.add.zone(x, (ZONE.y0 + ZONE.y1) / 2, CELL, ZONE.y1 - ZONE.y0).setDepth(ZONE_DEPTH + 2);
+      const hit = s.add.zone((ZONE.x0 + ZONE.x1) / 2, y, ZONE.x1 - ZONE.x0, CELL).setDepth(ZONE_DEPTH + 2);
       hit.setInteractive({ useHandCursor: true });
       hit.on('pointerdown', () => { this.pressedLane = l; });
       hit.on('pointerout', () => { if (this.pressedLane === l) this.pressedLane = -1; });
@@ -92,6 +122,7 @@ export class EnemyZone {
     this.scene.tweens.killTweensOf(L.glow);
     L.arrow.setAlpha(1);
     L.glow.setAlpha(0.8).setDisplaySize(84, 84);
+    this.scene.tweens.add({ targets: this.gateGlow, scaleX: this.gateGlow.scaleX * 1.12, duration: 120, yoyo: true });
     this.scene.tweens.add({ targets: L.glow, alpha: 0, displayWidth: 64, displayHeight: 64, duration: 600 });
     this.scene.tweens.add({ targets: L.arrow, alpha: 0.28, duration: 600, delay: 100 });
   }
@@ -122,25 +153,24 @@ export class EnemyZone {
   }
 
   private buildLaneChips(lane: number, lp: LanePreview) {
-    const x = laneX(lane);
-    // rows (top → bottom): boss chip (≈2 rows) or up to 3 rows; extra types share a compact two-entry chip
+    const y = fieldY(lane);
+    // entries (gate side → board side): boss chip or up to 3 chips; extra types share a compact two-entry chip
     type Row = { boss: LanePreviewItem } | { one: LanePreviewItem } | { multi: LanePreviewItem[]; more: boolean };
     const bosses = lp.items.filter(i => i.boss), rest = lp.items.filter(i => !i.boss);
     const rows: Row[] = bosses.slice(0, 1).map(b => ({ boss: b }));
-    const free = bosses.length ? 1 : MAX_CHIPS;
+    const free = bosses.length ? 2 : MAX_CHIPS;
     if (rest.length <= free) rest.forEach(it => rows.push({ one: it }));
     else {
       rest.slice(0, free - 1).forEach(it => rows.push({ one: it }));
       const tail = rest.slice(free - 1);
       rows.push({ multi: tail.slice(0, 2), more: tail.length > 2 });
     }
-    // stack top-down from the top approach row (where the monsters will step out)
-    let top = CHIPS_TOP;
+    let right = CHIPS_RIGHT;
     for (const r of rows) {
-      const h = 'boss' in r ? BOSS_H : CHIP_H;
-      const cy = top + h / 2;
-      this.chips.add('boss' in r ? this.bossChip(x, cy, r.boss) : 'one' in r ? this.chip(x, cy, r.one) : this.multiChip(x, cy, r.multi, r.more));
-      top += h + CHIP_GAP;
+      const w = 'boss' in r ? CHIP_W + 4 : CHIP_W;
+      const cx = right - w / 2;
+      this.chips.add('boss' in r ? this.bossChip(cx, y, r.boss) : 'one' in r ? this.chip(cx, y, r.one) : this.multiChip(cx, y, r.multi, r.more));
+      right -= w + CHIP_GAP;
     }
   }
 

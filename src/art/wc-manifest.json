@@ -2,9 +2,19 @@
  "source": "MiniMax image-01, picked by hand; see art-gen/wc-picks.json",
  "files": [
   {
+   "kind": "base",
+   "id": "village",
+   "file": "base-village.webp"
+  },
+  {
    "kind": "bg",
    "id": "battlefield",
    "file": "bg-battlefield.webp"
+  },
+  {
+   "kind": "bg",
+   "id": "field",
+   "file": "bg-field.webp"
   },
   {
    "kind": "bg",
@@ -95,6 +105,11 @@
    "kind": "enemy",
    "id": "splitSlime",
    "file": "enemy-splitSlime.webp"
+  },
+  {
+   "kind": "gate",
+   "id": "dungeon",
+   "file": "gate-dungeon.webp"
   },
   {
    "kind": "item",

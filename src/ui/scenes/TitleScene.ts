@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { GAME_SUBTITLE, GAME_TITLE, GAME_W, GAME_H } from '../../config';
+import { GAME_SUBTITLE, GAME_TITLE, PORTRAIT_W as GAME_W, PORTRAIT_H as GAME_H } from '../../config';
+import { portraitCamera } from '../portrait';
 import { ART, ART_ANCHORS } from '../../art';
 import { UNITS, type Difficulty } from '../../game';
 import { TXT, INK_STROKE, text } from '../theme';
@@ -15,6 +16,7 @@ export class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
 
   create() {
+    portraitCamera(this);
     this.diffButtons = [];
     const meta = getMeta();
     const cx = GAME_W / 2;

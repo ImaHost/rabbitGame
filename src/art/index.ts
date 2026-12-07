@@ -19,6 +19,8 @@ import { drawBuilding, drawVillageBg, VILLAGE_BUILDINGS, BLD_W, BLD_H, type Buil
 export { VILLAGE_PLOTS, BLD_ANCHOR, stageFor, type BuildingStage } from './village';
 
 export const ART = {
+  unitHd: (id: string) => `unit_hd_${id}`,     // v0.8: 256x256 version for the landscape board (same anchors ×2)
+  enemyHd: (id: string) => `enemy_hd_${id}`,   // v0.8: 224x224
   unit: (id: string) => `unit_${id}`,          // 128x128 full-body chibi, feet near bottom center
   portrait: (id: string) => `portrait_${id}`,  // 160x160 bust for shop cards / info panel
   enemy: (id: string) => `enemy_${id}`,        // 112x112, centered, render scale via EnemyDef.scale
@@ -93,9 +95,10 @@ function canvasTex(scene: Phaser.Scene, key: string, w: number, h: number, draw:
 export function registerArt(scene: Phaser.Scene): void {
   for (const u of UNITS) {
     canvasTex(scene, ART.unit(u.id), 128, 128, ctx => drawChibi(ctx, u, 128));
+    canvasTex(scene, ART.unitHd(u.id), 256, 256, ctx => drawChibi(ctx, u, 256));
     canvasTex(scene, ART.portrait(u.id), 160, 160, ctx => drawPortrait(ctx, u, 160));
   }
-  for (const e of ENEMIES) canvasTex(scene, ART.enemy(e.id), 112, 112, ctx => drawEnemy(ctx, e, 112));
+  for (const e of ENEMIES) { canvasTex(scene, ART.enemy(e.id), 112, 112, ctx => drawEnemy(ctx, e, 112)); canvasTex(scene, ART.enemyHd(e.id), 224, 224, ctx => drawEnemy(ctx, e, 224)); }
   for (let n = 1; n <= 6; n++) canvasTex(scene, ART.die(n), 80, 80, ctx => drawDie(ctx, n, 80));
   for (const r of RARITIES) canvasTex(scene, ART.frame(r), 168, 220, ctx => drawFrame(ctx, r, 168, 220));
   for (const [kind, key] of Object.entries(ART.icon)) canvasTex(scene, key, 48, 48, ctx => drawIcon(ctx, kind as IconKind, 48));

@@ -1,6 +1,7 @@
 # 토끼 마을 수비대 / BUNNY DICE DEFENSE (가제) — notes for Claude Code
 
 Roguelite lane defense: roll dice → gold → buy anime-girl units → place on a 5×7 board → survive 20 waves.
+v0.8: the battle screen is 1920×1080 LANDSCAPE (village left, dungeon gate right, 5 lanes; `src/ui/game/layout.ts`). Title / village / result screens are still the 720×1280 portrait design shown in a centred column (`src/ui/portrait.ts`).
 Phaser 4 + TypeScript + Vite. All player-facing text is Korean.
 
 ## Commands
@@ -26,6 +27,6 @@ Phaser 4 + TypeScript + Vite. All player-facing text is Korean.
 
 ## Working rules
 - Phaser 4 API reference for agents: `node_modules/phaser/skills/` (official skill docs shipped with Phaser 4) — read the relevant folder before using an unfamiliar API.
-- Look at the game after UI changes: the `playwright` MCP server in `.mcp.json` opens the dev server in a real browser (viewport 720×1280); `window.__dd.getController()` exposes the run for scripted checks.
+- Look at the game after UI changes: the `playwright` MCP server in `.mcp.json` opens the dev server in a real browser (viewport 1920×1080); `window.__dd.getController()` exposes the run for scripted checks.
 - After changing balance numbers, run the sim for easy/none, easy/full, normal/none, hard/full. Targets: ~35%, ≥90%, ~10–20%, ~60–70% clear.
 - Fonts are OFL (Pretendard, Jua); keep their licence files in public/fonts. Icons from game-icons.net need the CREDITS.md attribution in the shipped game.

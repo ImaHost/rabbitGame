@@ -169,6 +169,8 @@ export class Toaster {
   private items: Phaser.GameObjects.Container[] = [];
   constructor(private scene: Phaser.Scene, private baseY: number, private depth = 900, private max = 4, private fixed = false) {}
 
+  /** horizontal centre of the toasts (portrait scenes: 360) */
+  cx = 360;
   setBase(y: number) { if (y !== this.baseY) { this.baseY = y; this.relayout(); } }
 
   show(msg: string, color: string = TXT.main, holdMs = 1500) {
@@ -176,7 +178,7 @@ export class Toaster {
     const t = s.add.text(0, -2, msg, style(22, bright(color), { bold: true, align: 'center', lineSpacing: 4, stroke: '#4a2c1a', strokeThickness: 3, wordWrap: { width: 560, useAdvancedWrap: true } })).setOrigin(0.5);
     const w = Math.min(640, Math.max(200, t.width + 56)), h = Math.max(52, t.height + 28);
     const b = slice(s, 0, 0, w, h, 'dark');
-    const c = s.add.container(360, this.baseY, [b, t]).setDepth(this.depth).setAlpha(0);
+    const c = s.add.container(this.cx, this.baseY, [b, t]).setDepth(this.depth).setAlpha(0);
     if (this.fixed) c.setScrollFactor(0);
     (c as any).hh = h;
     this.items.push(c);

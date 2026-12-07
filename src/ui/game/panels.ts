@@ -3,7 +3,11 @@ import { ART } from '../../art';
 import { C, COMBO_INFO, ITEM_BY_ID, ITEMS_PER_UNIT, RARITIES, RARITY_COLOR, RARITY_LABEL, RELIC_BY_ID, ROLE_LABEL, synergyOfRole, UNIT_BY_ID, type RunSnapshot, type UnitInstance } from '../../game';
 import { COL, COMBO_COL, TXT, INK_STROKE, deepen, style, text } from '../theme';
 import { Button, panel, rule, slice } from '../widgets';
-import { H, W } from './layout';
+import { BX, H as SH, W as SW } from './layout';
+// Overlays keep their 720-wide portrait design and are shown centred on the 1920×1080 screen:
+// every overlay root is offset by (OX, OY); the veil covers the whole screen.
+const W = 720;
+const OX = (SW - W) / 2, OY = -100;
 import { ITEM_TIER_COL, itemStatText } from './hud';
 
 const OVERLAY_DEPTH = 700;
@@ -17,8 +21,8 @@ export function sellRefund(u: UnitInstance): number {
   return Math.ceil(C.SELL_REFUND * C.UNIT_PRICE[def.rarity] * copies);
 }
 
-function veil(s: Phaser.Scene, alpha: number, onTap?: () => void) {
-  const r = s.add.rectangle(0, 0, W, H, 0x2a1a10, alpha).setOrigin(0).setInteractive();
+function veil(s: Phaser.Scene, alpha: number, onTap?: () => void, ox = OX, oy = OY) {
+  const r = s.add.rectangle(-ox, -oy, SW, SH, 0x2a1a10, alpha).setOrigin(0).setInteractive();
   if (onTap) r.on('pointerup', onTap);
   return r;
 }
@@ -42,7 +46,7 @@ export class InfoPanel {
     if (!def) return;
     this.uid = u.uid;
     const px = 24, py = 148, pw = W - 48, ph = 764;
-    const root = s.add.container(0, 0).setDepth(OVERLAY_DEPTH);
+    const root = s.add.container(OX, OY).setDepth(OVERLAY_DEPTH);
     const blocker = veil(s, 0.66, () => this.close());
     const rc = RARITY_COLOR[def.rarity];
     const bg = panel(s, px, py, pw, ph);
@@ -175,7 +179,7 @@ export class RelicOverlay {
     this.close();
     this.picked = false;
     const s = this.scene;
-    const root = s.add.container(0, 0).setDepth(OVERLAY_DEPTH + 10);
+    const root = s.add.container(OX, OY).setDepth(OVERLAY_DEPTH + 10);
     root.add(veil(s, 0.82));
     const glow = s.add.image(W / 2, 250, ART.fx2.glow).setTint(COL.gold).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(520, 200).setAlpha(0.35);
     root.add(glow);
@@ -226,8 +230,8 @@ export class OddsPopup {
   open(st: Readonly<RunSnapshot>) {
     this.close();
     const s = this.scene;
-    const root = s.add.container(0, 0).setDepth(OVERLAY_DEPTH - 20);
-    const blocker = veil(s, 0.3, () => this.close());
+    const root = s.add.container(BX, -198).setDepth(OVERLAY_DEPTH - 20);
+    const blocker = veil(s, 0.3, () => this.close(), BX, -198);
     const x = 376, y = 832, w = 334, h = 236;
     const bg = panel(s, x, y, w, h);
     const hit = s.add.zone(x, y, w, h).setOrigin(0).setInteractive();
@@ -265,7 +269,7 @@ export class ComboGuide {
     markGuideSeen();
     const s = this.scene;
     const pw = 652, ph = 820, px = (W - pw) / 2, py = 178;
-    const root = s.add.container(0, 0).setDepth(OVERLAY_DEPTH + 5);
+    const root = s.add.container(OX, OY).setDepth(OVERLAY_DEPTH + 5);
     root.add(veil(s, 0.74, () => this.close()));
     root.add(panel(s, px, py, pw, ph));
     root.add(s.add.zone(px, py, pw, ph).setOrigin(0).setInteractive());

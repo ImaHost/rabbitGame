@@ -10,7 +10,7 @@ import { BLD_W, BLD_H, BLD_ANCHOR } from './village';
 import { makeCanvas, mix, numToHex, rrect, clipTo, rgba, sparkle } from './util';
 import manifest from './wc-manifest.json';
 
-type Kind = 'unit' | 'enemy' | 'item' | 'relic' | 'bld' | 'bg';
+type Kind = 'unit' | 'enemy' | 'item' | 'relic' | 'bld' | 'bg' | 'base' | 'gate';
 interface Entry { kind: Kind; id: string; file: string }
 const ENTRIES = (manifest as { files: Entry[] }).files;
 const BASE = 'art/wc/';
@@ -93,6 +93,7 @@ export function registerWatercolor(scene: Phaser.Scene): number {
       case 'unit': {
         const a = ART_ANCHORS.unit;
         add(scene, ART.unit(e.id), 128, 128, ctx => fitBottom(ctx, im, a.centerX, a.feetY + 3, 118, 124));
+        add(scene, ART.unitHd(e.id), 256, 256, ctx => fitBottom(ctx, im, a.centerX * 2, a.feetY * 2 + 6, 236, 248));
         const def = units.get(e.id);
         const rc = def?.rarity ? numToHex(RARITY_COLOR[def.rarity]) : '#9aa0a6';
         add(scene, ART.portrait(e.id), 160, 160, ctx => portrait(ctx, im, rc));
@@ -101,6 +102,7 @@ export function registerWatercolor(scene: Phaser.Scene): number {
       case 'enemy': {
         const a = ART_ANCHORS.enemy;
         add(scene, ART.enemy(e.id), 112, 112, ctx => fitBottom(ctx, im, a.centerX, a.feetY + 6, 108, 102));
+        add(scene, ART.enemyHd(e.id), 224, 224, ctx => fitBottom(ctx, im, a.centerX * 2, a.feetY * 2 + 12, 216, 204));
         break;
       }
       case 'item': add(scene, ART.item(e.id), 96, 96, ctx => fitBottom(ctx, im, 48, 90, 86, 84)); break;

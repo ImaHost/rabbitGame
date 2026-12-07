@@ -7,8 +7,8 @@ import {
 import { TXT, INK_STROKE, deepen, style, text } from '../theme';
 import { Button, Toaster, slice } from '../widgets';
 import { getMeta, session } from '../session';
-import { BENCH, BOARD, CELL, H, SHOP, SIDE, W, ZONE, benchSlots, cellAt, cellCenter, laneX, rowY, shopCardX, shopCardY } from '../game/layout';
-import { BOARD_MID_Y, Fx } from '../game/fx';
+import { BASE, BENCH, BOARD, BW, BX, CELL, CELL_W, DICE, FIELD, H, RIGHT, SHOP, W, ZONE, benchSlots, cellAt, cellCenter, fieldX, fieldY, shopCardX, shopCardY } from '../game/layout';
+import { BOARD_MID_X, BOARD_MID_Y, Fx } from '../game/fx';
 import { EnemyView, UnitView } from '../game/views';
 import { ActionBar, BenchFrame, DiceTray, FieldFrame, ITEM_TIER_COL, ITEM_TIER_LABEL, ShopPanel, TopBar, comboReward, itemStatText, type BagToken, type HudActions } from '../game/hud';
 import { EnemyZone } from '../game/zone';
@@ -36,7 +36,7 @@ interface ItemDragState {
 interface DmgBucket { amount: number; last: number; color: string; toEnemy: boolean; target: number; }
 
 const COMBO_RANK: Record<ComboKind, number> = { none: 0, pair: 1, straight: 2, triple: 3 };
-const TOAST_Y = 820;
+const TOAST_Y = 650;
 
 export class GameScene extends Phaser.Scene {
   private ctl: RunController | null = null;
@@ -81,7 +81,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.input.on('pointerdown', () => sfx.unlock());
     {
-      const t = text(this, SIDE.rx, 832, sfx.muted ? '소리 끔' : '소리 켬', 18, TXT.cream, { bold: true, stroke: '#3a2214', strokeThickness: 4 }).setDepth(250).setInteractive({ useHandCursor: true });
+      const t = text(this, RIGHT.x1 - 70, RIGHT.y1 - 30, sfx.muted ? '소리 끔' : '소리 켬', 17, TXT.dim, { bold: true }).setDepth(250).setInteractive({ useHandCursor: true });
       t.on('pointerup', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); t.setText(sfx.muted ? '소리 끔' : '소리 켬'); if (!sfx.muted) sfx.click(); });
     }
     // reset per-run state (scene instances are reused between runs)
@@ -125,7 +125,7 @@ export class GameScene extends Phaser.Scene {
       itemInfo: (defId, x, y) => this.showItemTip(defId, x, y),
     };
 
-    this.add.image(W / 2, H / 2, ART.bg.game).setDisplaySize(W, H).setDepth(-10);
+    this.add.rectangle(0, 0, W, H, 0x5c3519, 1).setOrigin(0).setDepth(-10);
     this.fx = new Fx(this);
     this.field = new FieldFrame(this, actions);
     this.zone = new EnemyZone(this, (_lane, msg) => this.toaster.show(msg, TXT.main, 2200));
@@ -140,6 +140,7 @@ export class GameScene extends Phaser.Scene {
     this.guide = new ComboGuide(this, () => this.field.hintGuide(false));
     this.field.hintGuide(!guideSeen());
     this.toaster = new Toaster(this, TOAST_Y);
+    this.toaster.cx = W / 2;
     this.hl = this.add.graphics().setDepth(15);
 
     this.field.bag.onTokenDown = (tok, p) => this.onItemDown(tok, p);
@@ -165,10 +166,10 @@ export class GameScene extends Phaser.Scene {
 
   private showFatal(title: string, detail: string) {
     const c = this.add.container(0, 0).setDepth(2000);
-    c.add(this.add.rectangle(0, 0, 720, 1280, 0x000000, 0.8).setOrigin(0).setInteractive());
-    c.add(text(this, 360, 520, title, 32, TXT.bad, { serif: true }));
-    c.add(text(this, 360, 580, detail, 18, TXT.dim, { wordWrap: { width: 600 }, align: 'center' }));
-    c.add(new Button(this, 360, 700, 320, 76, '타이틀로', { skin: 'dark', onClick: () => this.scene.start('Title') }));
+    c.add(this.add.rectangle(0, 0, W, H, 0x000000, 0.8).setOrigin(0).setInteractive());
+    c.add(text(this, W / 2, 420, title, 32, TXT.bad, { serif: true }));
+    c.add(text(this, W / 2, 480, detail, 18, TXT.dim, { wordWrap: { width: 600 }, align: 'center' }));
+    c.add(new Button(this, W / 2, 600, 320, 76, '타이틀로', { skin: 'dark', onClick: () => this.scene.start('Title') }));
   }
 
   /** Run a controller action; toast the failure reason. */
@@ -231,7 +232,7 @@ export class GameScene extends Phaser.Scene {
     this.after(600, () => {
       const p = this.dice.comboPos;
       fx.burst(p.x, p.y, 0xf3c84a, 8, 40, 14);
-      fx.floatText(this.dice.diePos(Math.floor(values.length / 2)).x, 832, `+${gold} 골드`, TXT.gold, 32, 40, 1000);
+      fx.floatText(this.dice.diePos(Math.floor(values.length / 2)).x, DICE.y0 - 26, `+${gold} 골드`, TXT.gold, 32, 40, 1000);
       this.flyCoins(values.map((_, i) => this.dice.diePos(i)), Math.min(12, 3 + Math.floor(gold / 3)));
       if (combo !== 'none') this.comboFx(combo);
     });
@@ -317,8 +318,8 @@ export class GameScene extends Phaser.Scene {
     this.flushDamage(false);
 
     if (this.lastBaseHp >= 0 && st.baseHp > this.lastBaseHp) {
-      this.fx.floatText(360, this.field.baseY - 16, `+${st.baseHp - this.lastBaseHp}`, '#7dffa8', 30, 44, 900);
-      this.fx.sparkles(360, this.field.baseY, 0x9dffb8, 6);
+      this.fx.floatText(BASE.cx, BASE.cy - 40, `+${st.baseHp - this.lastBaseHp}`, '#7dffa8', 30, 44, 900);
+      this.fx.sparkles(BASE.cx, BASE.cy, 0x9dffb8, 6);
     }
     this.lastBaseHp = st.baseHp;
     this.top.update(st);
@@ -363,11 +364,11 @@ export class GameScene extends Phaser.Scene {
       let v = this.enemyViews.get(e.uid);
       if (!v) {
         v = new EnemyView(this, e.uid, e);
-        v.setPosition(laneX(e.lane) + v.jitter, rowY(e.y));
+        v.setPosition(fieldX(e.y), fieldY(e.lane) + v.jitter * 0.8);
         this.enemyViews.set(e.uid, v);
       }
       // py(y) = 296 + (y + 0.5) × 80; queued enemies get a small stable x offset so they don't merge into one blob
-      v.tx = laneX(e.lane) + v.jitter; v.ty = rowY(e.y);
+      v.tx = fieldX(e.y); v.ty = fieldY(e.lane) + v.jitter * 0.8;
       v.sync(e, st.time, now);
       v.step(dt, e.frozenUntil > st.time);
     }
@@ -450,7 +451,7 @@ export class GameScene extends Phaser.Scene {
       case 'itemBought': {
         const from = this.shop.itemCardPos;
         const idx = st.bag.findIndex(b => b.uid === e.itemUid);
-        const to = this.field.bag.slotPos(Math.max(0, idx)) ?? { x: SIDE.rx, y: 280 };
+        const to = this.field.bag.slotPos(Math.max(0, idx)) ?? { x: RIGHT.cx, y: 900 };
         this.field.bag.hide(e.itemUid);
         const img = this.add.image(from.x, from.y, ART.item(e.defId)).setDisplaySize(62, 62).setDepth(650);
         const o = { t: 0 }, midX = (from.x + to.x) / 2 + 30, midY = Math.min(from.y, to.y) - 120;
@@ -495,7 +496,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'sold': {
         const v = this.unitViews.get(e.uid);
-        const x = v?.x ?? 360, y = v?.y ?? BENCH.y0;
+        const x = v?.x ?? BX + BW / 2, y = v?.y ?? BENCH.y0;
         fx.floatText(x, y - 30, `+${e.gold}골드`, TXT.gold, 24, 40, 800);
         fx.burst(x, y, 0xffd34d, 8, 36, 12);
         break;
@@ -547,7 +548,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'enemyDied': {
         const v = this.enemyViews.get(e.uid);
-        const x = v?.x ?? laneX(e.x), y = v?.y ?? rowY(e.y);
+        const x = v?.x ?? fieldX(e.y), y = v?.y ?? fieldY(e.x);
         fx.burst(x, y, 0xfff0b0, 9, 44, 14, 380);
         if (v) { this.enemyViews.delete(e.uid); v.die(); }
         break;
@@ -560,8 +561,8 @@ export class GameScene extends Phaser.Scene {
       case 'baseHit': {
         this.cameras.main.shake(200, 0.008);
         this.field.baseHit(e.lane);
-        fx.floatText(laneX(e.lane), this.field.baseY - 20, `-${e.amount}`, '#ff5a6a', 34, 50, 900);
-        fx.burst(laneX(e.lane), this.field.baseY, 0xff5a6a, 10, 50, 16);
+        fx.floatText(BASE.fenceX + 30, fieldY(e.lane) - 30, `-${e.amount}`, '#ff5a6a', 34, 50, 900);
+        fx.burst(BASE.fenceX, fieldY(e.lane), 0xff5a6a, 10, 50, 16);
         break;
       }
       case 'waveCleared': {
@@ -636,7 +637,7 @@ export class GameScene extends Phaser.Scene {
   private skillFx(e: Extract<GameEvent, { t: 'skill' }>, st: Readonly<RunSnapshot>) {
     const fx = this.fx;
     const caster = this.unitViews.get(e.uid);
-    const cx = caster?.x ?? 360, cy = (caster?.y ?? 400) - 30;
+    const cx = caster?.x ?? BOARD_MID_X, cy = (caster?.y ?? BOARD_MID_Y) - 30;
     const def = caster?.def ?? UNIT_BY_ID[st.units.find(u => u.uid === e.uid)?.defId ?? ''];
     // name call-out only for the flashier (magic+) skills to keep the field readable
     if (def && def.rarity !== 'common' && def.rarity !== 'rare') fx.floatText(cx, cy - 56, def.skill.name, '#ffe08a', 20, 26, 900);
@@ -713,7 +714,7 @@ export class GameScene extends Phaser.Scene {
         const dur = ((def?.skill.values[(st.units.find(u => u.uid === e.uid)?.star ?? 1) - 1] ?? 3) * 1000) / sp;
         fx.boardTint(0x4a3cff, 0.32, dur);
         fx.banner('시간 정지!', '#c9b8ff', 50, 700, BOARD_MID_Y - 160);
-        fx.ring(360, BOARD_MID_Y, 0xb9a7ff, 40, 400, 700, 8);
+        fx.ring(BOARD_MID_X, BOARD_MID_Y, 0xb9a7ff, 40, 520, 700, 8);
         break;
       }
       // ---- v0.6 skills
@@ -742,10 +743,10 @@ export class GameScene extends Phaser.Scene {
       }
       case 'pierceBolt': {
         const lane = st.units.find(u => u.uid === e.uid)?.pos;
-        const lx = lane && lane.kind === 'board' ? laneX(lane.lane) : cx;
-        fx.projectile(ART.fx.arrow, lx, cy, lx, ZONE.y0 + 20, 220 / sp, { size: 52, rotate: true, tint: 0xfff6a0 });
+        const ly = lane && lane.kind === 'board' ? fieldY(lane.lane) : cy;
+        fx.projectile(ART.fx.arrow, cx, ly, ZONE.x1 - 20, ly, 260 / sp, { size: 52, rotate: true, tint: 0xfff6a0 });
         const g = this.add.graphics().setDepth(299);
-        g.fillStyle(0xfff6a0, 0.35).fillRect(lx - 7, ZONE.y0, 14, cy - ZONE.y0);
+        g.fillStyle(0xfff6a0, 0.35).fillRect(cx, ly - 7, ZONE.x1 - cx, 14);
         this.tweens.add({ targets: g, alpha: 0, duration: 380, onComplete: () => g.destroy() });
         for (const p of enemyPts) fx.puff(ART.fx2.spark, p.x, p.y, 40, { tint: 0xfff6a0, dur: 300, grow: 1.6, blend: true });
         break;
@@ -773,7 +774,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'arrowRain': {
         enemyPts.forEach((p, i) => this.time.delayedCall((i % 8) * 50 / sp, () =>
-          fx.projectile(ART.fx.arrow, p.x + (Math.random() - 0.5) * 30, ZONE.y0, p.x, p.y, 200 / sp, { size: 34, rotate: true, tint: 0xfff0a0 })));
+          fx.projectile(ART.fx.arrow, p.x + 120 + (Math.random() - 0.5) * 30, p.y - 320, p.x, p.y, 200 / sp, { size: 34, rotate: true, tint: 0xfff0a0 })));
         if (!enemyPts.length) fx.floatText(cx, cy - 30, def?.skill.name ?? '', '#ffe08a', 20, 30, 700);
         break;
       }
@@ -807,7 +808,7 @@ export class GameScene extends Phaser.Scene {
   private openRelic(choices: string[], st: Readonly<RunSnapshot>) {
     if (this.relic.isOpen || this.finished) return;
     this.info.close(); this.odds.close(); this.guide.close(); this.cancelDrag();
-    this.toaster.setBase(1010);
+    this.toaster.setBase(FIELD.y1 + 250);
     this.relic.open(choices, st.wave, id => {
       const r = this.ctl?.chooseRelic(id);
       if (r && r.ok) {
@@ -993,7 +994,7 @@ export class GameScene extends Phaser.Scene {
     const name = this.add.text(84, 22, def.name, style(22, TXT.main, { serif: true }));
     const tier = this.add.text(84, 54, ` ${ITEM_TIER_LABEL[def.tier] ?? ''} `, style(13, '#ffffff', { bold: true, backgroundColor: deepen(tc, 0.25), stroke: INK_STROKE, strokeThickness: 2 }));
     const stat = this.add.text(84 + tier.width + 8, 54, itemStatText(def), style(14, TXT.good, { bold: true }));
-    const cx = Math.max(8, Math.min(x - w - 40, W - w - 8)), cy = Math.max(64, Math.min(y - h / 2, 860 - h));
+    const cx = Math.max(8, Math.min(x - w - 40, W - w - 8)), cy = Math.max(64, Math.min(y - h / 2, H - h - 8));
     this.itemTip = this.add.container(cx, cy, [bg, icon, name, tier, stat, body]).setDepth(640).setAlpha(0);
     this.tweens.add({ targets: this.itemTip, alpha: 1, duration: 120 });
   }
@@ -1007,7 +1008,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private dropTarget(u: UnitInstance, x: number, y: number, st: Readonly<RunSnapshot>): DropTarget {
-    if (y >= SHOP.y0 - 4 && y <= SHOP.y1 + 30) return { kind: 'sell' };
+    if (y >= SHOP.y0 - 4 && y <= SHOP.y1 + 30 && x >= BX && x <= BX + BW) return { kind: 'sell' };
     const cell = cellAt(x, y);
     if (cell) {
       const pos: Pos = { kind: 'board', lane: cell.lane, row: cell.row };
@@ -1043,9 +1044,9 @@ export class GameScene extends Phaser.Scene {
         const pos: Pos = { kind: 'board', lane, row };
         const m = this.dropMode(u, pos, st);
         const hover = tgt?.kind === 'pos' && samePos(tgt.pos, pos);
-        const x = BOARD.x0 + lane * CELL, y = BOARD.y0 + row * CELL;
-        g.fillStyle(colors[m], hover ? 0.36 : m === 'bad' ? 0.12 : 0.16).fillRect(x + 4, y + 4, CELL - 8, CELL - 8);
-        g.lineStyle(hover ? 3 : 1.5, colors[m], hover ? 1 : 0.5).strokeRect(x + 4, y + 4, CELL - 8, CELL - 8);
+        const x = fieldX(row) - CELL_W / 2, y = BOARD.y0 + lane * CELL;
+        g.fillStyle(colors[m], hover ? 0.36 : m === 'bad' ? 0.12 : 0.16).fillRect(x + 4, y + 4, CELL_W - 8, CELL - 8);
+        g.lineStyle(hover ? 3 : 1.5, colors[m], hover ? 1 : 0.5).strokeRect(x + 4, y + 4, CELL_W - 8, CELL - 8);
       }
     }
     benchSlots(st.benchSlots).forEach((s, i) => {

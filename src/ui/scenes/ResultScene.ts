@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { GAME_W, GAME_H } from '../../config';
+import { PORTRAIT_W as GAME_W, PORTRAIT_H as GAME_H } from '../../config';
+import { portraitCamera } from '../portrait';
 import { ART, ART_ANCHORS } from '../../art';
 import { RELIC_BY_ID, type Difficulty } from '../../game';
 import { COL, TXT, INK_STROKE, text } from '../theme';
@@ -20,6 +21,7 @@ export class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }
 
   create(data: ResultData) {
+    portraitCamera(this);
     const meta = getMeta();
     const cx = GAME_W / 2;
     const win = !!data?.cleared;

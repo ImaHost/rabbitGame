@@ -6,9 +6,9 @@ import { Bar } from '../widgets';
 import { CELL } from './layout';
 
 // 80 px cells (v0.6). Sprite is 128 px; feet sit FEET_Y below the cell center.
-const BOARD_SCALE = 0.58;
-const BENCH_SCALE = 0.5;
-const FEET_Y = 24;
+const BOARD_SCALE = 0.48;   // unit_hd textures are 256 px
+const BENCH_SCALE = 0.25;
+const FEET_Y = 34;
 const BENCH_FEET_Y = 28;
 /** Item tier colors for the little badges (leaf / sky / honey). */
 const TIER_COL: Record<number, number> = { 1: 0x7ac85a, 2: 0x5fb4e8, 3: 0xf3b42a };
@@ -42,15 +42,15 @@ export class UnitView extends Phaser.GameObjects.Container {
     super(scene, 0, 0);
     this.def = UNIT_BY_ID[defId];
     const rc = RARITY_COLOR[this.def?.rarity ?? 'common'];
-    this.shadow = scene.add.image(0, FEET_Y, 'uix_shadow').setDisplaySize(64, 18);
-    this.ring = scene.add.ellipse(0, FEET_Y, 56, 16, rc, 0.22).setStrokeStyle(2, rc, 0.85);
+    this.shadow = scene.add.image(0, FEET_Y, 'uix_shadow').setDisplaySize(84, 22);
+    this.ring = scene.add.ellipse(0, FEET_Y, 78, 20, rc, 0.25).setStrokeStyle(2, rc, 0.85);
     this.target = scene.add.ellipse(0, 0, 70, 82, 0x5fd890, 0.16).setStrokeStyle(3, 0x5fd890, 0.95).setVisible(false);
-    this.sprite = scene.add.image(0, FEET_Y, ART.unit(defId)).setOrigin(0.5, ART_ANCHORS.unit.originY).setScale(BOARD_SCALE);
-    this.shieldFx = scene.add.ellipse(0, -8, 82, 94, 0x7cc4ff, 0.16).setStrokeStyle(3, 0xa8dcff, 0.9).setVisible(false);
+    this.sprite = scene.add.image(0, FEET_Y, ART.unitHd(defId)).setOrigin(0.5, ART_ANCHORS.unit.originY).setScale(BOARD_SCALE);
+    this.shieldFx = scene.add.ellipse(0, -14, 104, 118, 0x7cc4ff, 0.16).setStrokeStyle(3, 0xa8dcff, 0.9).setVisible(false);
     this.add([this.target, this.shadow, this.ring, this.sprite, this.shieldFx]);
-    this.hpBar = new Bar(scene, -26, FEET_Y + 7, 52, 5, COL.hp, COL.hpBack, this);
-    this.manaBar = new Bar(scene, -26, FEET_Y + 13, 52, 3, COL.mana, COL.hpBack, this);
-    this.hit = scene.add.zone(0, -4, CELL - 8, CELL - 4);
+    this.hpBar = new Bar(scene, -34, FEET_Y + 9, 68, 6, COL.hp, COL.hpBack, this);
+    this.manaBar = new Bar(scene, -34, FEET_Y + 16, 68, 4, COL.mana, COL.hpBack, this);
+    this.hit = scene.add.zone(0, -4, CELL - 10, CELL - 6);
     this.add(this.hit);
     this.hit.setInteractive({ useHandCursor: true });
     scene.add.existing(this);
@@ -113,7 +113,7 @@ export class UnitView extends Phaser.GameObjects.Container {
     const s = this.baseScale();
     this.sprite.setScale(s).setY(this.feetY());
     this.ring.setVisible(!this.onBench);
-    this.shadow.setY(this.feetY()).setDisplaySize(this.onBench ? 52 : 64, this.onBench ? 14 : 18);
+    this.shadow.setY(this.feetY()).setDisplaySize(this.onBench ? 52 : 84, this.onBench ? 14 : 22);
     this.hpBar.setVisible(!this.onBench);
     this.manaBar.setVisible(!this.onBench);
     this.layoutStars();
@@ -144,7 +144,7 @@ export class UnitView extends Phaser.GameObjects.Container {
   private layoutItems() {
     this.itemBadges.forEach((b, i) => {
       if (this.onBench) b.setPosition(24, 16 - i * 17);
-      else b.setPosition(28, 12 - i * 21);
+      else b.setPosition(-44, 18 - i * 23);
     });
   }
 
@@ -154,7 +154,7 @@ export class UnitView extends Phaser.GameObjects.Container {
     const col = mode === 'full' ? 0xe0485c : mode === 'hover' ? 0xffd34d : 0x5fd890;
     const y = this.onBench ? 2 : -4;
     this.target.setVisible(true).setPosition(0, y).setFillStyle(col, mode === 'hover' ? 0.3 : 0.14).setStrokeStyle(mode === 'hover' ? 4 : 2.5, col, 0.95);
-    this.target.setSize(this.onBench ? 62 : 70, this.onBench ? 70 : 82);
+    this.target.setSize(this.onBench ? 62 : 96, this.onBench ? 70 : 104);
   }
 
   get itemCount() { return this.itemBadges.length; }
@@ -173,8 +173,8 @@ export class UnitView extends Phaser.GameObjects.Container {
 
   private layoutStars() {
     const n = this.stars.length;
-    const y = this.onBench ? -24 : -32;
-    const x0 = this.onBench ? -34 : -30;
+    const y = this.onBench ? -24 : -52;
+    const x0 = this.onBench ? -34 : -40;
     this.stars.forEach((s, i) => s.setPosition(x0 + i * 13, y));
     if (n === 3) this.stars.forEach(s => s.setTint(0xffe066));
   }
@@ -195,12 +195,12 @@ export class UnitView extends Phaser.GameObjects.Container {
   lunge(dx: number, dy: number) {
     if (!this.scene) return;
     const len = Math.hypot(dx, dy) || 1;
-    this.scene.tweens.add({ targets: this.sprite, x: (dx / len) * 9, y: this.feetY() + (dy / len) * 9, duration: 70, yoyo: true, ease: 'Quad.out',
+    this.scene.tweens.add({ targets: this.sprite, x: (dx / len) * 16, y: this.feetY() + (dy / len) * 10, duration: 80, yoyo: true, ease: 'Quad.out',
       onComplete: () => { this.sprite.x = 0; this.sprite.y = this.feetY(); } });
   }
 }
 
-/** Stable small x offset per enemy so a queue (0.35-row spacing) reads as a column of bodies, not one blob. */
+/** Stable small offset across the lane per enemy so a queue (0.35-row spacing) reads as a column of bodies, not one blob. */
 export function queueJitter(uid: number): number {
   // consecutive spawns usually get consecutive uids → alternate sides (zig-zag), 8–15 px, stable per enemy
   const h = Math.imul(uid ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
@@ -230,8 +230,8 @@ export class EnemyView extends Phaser.GameObjects.Container {
     this.jitter = queueJitter(uid);
     // EnemyInstance.scale is documented as the render scale; fall back to def.scale × elite.
     const mul = e.scale && e.scale > 0 ? e.scale : (def?.scale ?? 1) * (e.elite ? C.ELITE_SCALE : 1);
-    const s = 0.55 * mul; // v0.6: 80 px cells
-    this.size = 112 * s;
+    const s = 0.42 * mul; // enemy_hd textures are 224 px
+    this.size = 224 * s;
     // ground shadows are baked into enemy art; flyers get an extra soft one on the ground
     this.shadow = scene.add.image(0, this.size * 0.4 + 6, 'uix_shadow').setDisplaySize(this.size * 0.7, this.size * 0.2).setAlpha(0.45).setVisible(this.flying);
     this.add(this.shadow);
@@ -241,7 +241,7 @@ export class EnemyView extends Phaser.GameObjects.Container {
       this.add(this.aura);
       scene.tweens.add({ targets: this.aura, alpha: 0.55, duration: 500, yoyo: true, repeat: -1 });
     }
-    this.sprite = scene.add.image(0, 0, ART.enemy(e.defId)).setScale(s);
+    this.sprite = scene.add.image(0, 0, ART.enemyHd(e.defId)).setScale(s);
     this.add(this.sprite);
     const bw = Math.max(44, Math.min(this.size * 0.8, 110));
     const big = !!def?.boss;

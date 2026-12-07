@@ -1,35 +1,53 @@
-// Game scene layout (logical px, SPEC "v0.6 design"). 720×1280 portrait.
-// 80 px cells; 3 approach rows (y 56..296) above the 5×7 board (y 296..856); 160 px side columns.
+// Game scene layout (logical px). v0.8: 1920×1080 LANDSCAPE side view.
+// The village is on the left, enemies come out of the dungeon gate on the right and walk left.
+// 5 lanes stacked top→bottom (116 px each); logic "row"/y runs along the x axis (130 px per cell):
+//   x = BOARD.x0 + (6.5 − y) × 130  → row 6 (next to the village) x 300..430, row 0 x 1080..1210,
+//   approach rows y −3..−1 → x 1210..1600, SPAWN_Y −3.4 → x ≈ 1587 (the gate mouth), BASE_LINE 6.8 → x ≈ 261.
+// Bottom strip (y 700..1080): left block synergies, centre block (BX..BX+BW) dice / bench / shop / action,
+// right block relics + bag.
 import { LANES, ROWS } from '../../game/types';
 
-export const W = 720;
-export const H = 1280;
+export const W = 1920;
+export const H = 1080;
 export const TOP = { y0: 0, y1: 56 };
-export const CELL = 80;
+/** lane height (also the generic "cell size" used by effects and hit zones) */
+export const CELL = 116;
+/** cell width along the walking axis */
+export const CELL_W = 130;
 export const APPROACH_ROWS = 3;
-export const BOARD = { x0: 160, y0: 296, x1: 160 + CELL * LANES, y1: 296 + CELL * ROWS }; // 160..560 × 296..856
-export const ZONE = { x0: BOARD.x0, x1: BOARD.x1, y0: BOARD.y0 - CELL * APPROACH_ROWS, y1: BOARD.y0 }; // 56..296 approach rows
-export const BASE = { y0: 860, y1: 892 };
-export const DICE = { y0: 898, y1: 986 };
-export const BENCH = { y0: 992, y1: 1070 };
-export const SHOP = { y0: 1076, y1: 1216 };
-export const ACTION = { y0: 1222, y1: 1278 };
-/** Side columns: left 0..160 (deploy, synergies, 족보), right 560..720 (relics, bag). */
-export const SIDE = { y0: TOP.y1, y1: 892, lx: 80, rx: 640, w: 160 };
+export const LANE_Y0 = 108;
+export const FIELD = { y0: TOP.y1, y1: 696 };
+export const BOARD = { x0: 300, y0: LANE_Y0, x1: 300 + CELL_W * ROWS, y1: LANE_Y0 + CELL * LANES }; // 300..1210 × 108..688
+export const ZONE = { x0: BOARD.x1, x1: BOARD.x1 + CELL_W * APPROACH_ROWS, y0: BOARD.y0, y1: BOARD.y1 }; // 1210..1600 approach
+/** Village (base) column on the left and the fence line the enemies must not cross. */
+export const BASE = { x0: 0, x1: 284, fenceX: 262, cx: 138, cy: 372 };
+/** Dungeon gate on the right. */
+export const GATE = { x0: ZONE.x1 - 14, x1: W, cx: 1768, cy: 392 };
 
-/** px(lane) = 160 + (lane + 0.5) × 80 */
-export const laneX = (lane: number) => BOARD.x0 + CELL * (lane + 0.5);
-/** py(y) = 296 + (y + 0.5) × 80 — also valid for negative y (approach rows). */
-export const rowY = (y: number) => BOARD.y0 + CELL * (y + 0.5);
-export const cellCenter = (lane: number, row: number) => ({ x: laneX(lane), y: rowY(row) });
+/** Centre block of the bottom strip: same 720 px wide design as the old portrait HUD, shifted. */
+export const BX = 600;
+export const BW = 720;
+export const DICE = { y0: 700, y1: 788 };
+export const BENCH = { y0: 794, y1: 872 };
+export const SHOP = { y0: 878, y1: 1018 };
+export const ACTION = { y0: 1022, y1: 1078 };
+/** Bottom-left block (synergies) and bottom-right block (relics, bag). */
+export const LEFT = { x0: 8, x1: BX - 8, y0: 700, y1: 1078, cx: (8 + BX - 8) / 2 };
+export const RIGHT = { x0: BX + BW + 8, x1: W - 8, y0: 700, y1: 1078, cx: (BX + BW + 8 + W - 8) / 2 };
+
+/** screen x of a logic y (row); also valid for negative y (approach rows) */
+export const fieldX = (y: number) => BOARD.x0 + CELL_W * (ROWS - 0.5 - y);
+/** screen y (cell centre) of a lane */
+export const fieldY = (lane: number) => LANE_Y0 + CELL * (lane + 0.5);
+export const cellCenter = (lane: number, row: number) => ({ x: fieldX(row), y: fieldY(lane) });
 
 export function cellAt(x: number, y: number): { lane: number; row: number } | null {
   if (x < BOARD.x0 || x >= BOARD.x1 || y < BOARD.y0 || y >= BOARD.y1) return null;
-  return { lane: Math.floor((x - BOARD.x0) / CELL), row: Math.floor((y - BOARD.y0) / CELL) };
+  return { lane: Math.floor((y - BOARD.y0) / CELL), row: ROWS - 1 - Math.floor((x - BOARD.x0) / CELL_W) };
 }
 
-/** Bench strip (wider than the board so 6 slots still fit a bench-scale bunny). */
-export const BENCH_X = { x0: 140, x1: 590 };
+/** Bench strip inside the centre block. */
+export const BENCH_X = { x0: BX + 140, x1: BX + 590 };
 /** Bench slot geometry for n slots. */
 export function benchSlots(n: number): { x: number; y: number; w: number; h: number }[] {
   const h = 66;
@@ -43,16 +61,16 @@ export function benchSlots(n: number): { x: number; y: number; w: number; h: num
 }
 
 /** Shop row: 3 unit cards, 1 item card, then the reroll / level / odds buttons. */
-export const SHOP_CARD = { w: 128, h: 128, gap: 8, x0: 10 };
+export const SHOP_CARD = { w: 128, h: 128, gap: 8, x0: BX + 10 };
 export const shopCardX = (i: number) => SHOP_CARD.x0 + i * (SHOP_CARD.w + SHOP_CARD.gap) + SHOP_CARD.w / 2;
 export const shopCardY = (SHOP.y0 + SHOP.y1) / 2;
-export const ITEM_CARD = { w: 116, h: 128, x: 418 + 58, y: shopCardY };
-export const SHOP_BTN = { x0: 544, x1: 712 };
+export const ITEM_CARD = { w: 116, h: 128, x: BX + 418 + 58, y: shopCardY };
+export const SHOP_BTN = { x0: BX + 544, x1: BX + 712 };
 
-/** Bag grid in the right column (2 columns). */
-export const BAG = { y0: 250, slot: 62, gap: 8 };
+/** Bag row in the right block. */
+export const BAG = { y0: 884, slot: 74, gap: 10 };
 export function bagSlots(n: number): { x: number; y: number; s: number }[] {
-  const cols = 2, s = BAG.slot, g = BAG.gap;
-  const x0 = SIDE.rx - (cols * s + (cols - 1) * g) / 2 + s / 2;
+  const cols = Math.min(Math.max(n, 1), 6), s = BAG.slot, g = BAG.gap;
+  const x0 = RIGHT.cx - (cols * s + (cols - 1) * g) / 2 + s / 2;
   return Array.from({ length: n }, (_, i) => ({ x: x0 + (i % cols) * (s + g), y: BAG.y0 + Math.floor(i / cols) * (s + g) + s / 2, s }));
 }
