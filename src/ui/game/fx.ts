@@ -22,7 +22,7 @@ export class Fx {
     if (this.floating > 70) return;
     this.floating++;
     const t = this.scene.add.text(x, y, s, style(size, color, { bold: true, stroke, strokeThickness: 5 })).setOrigin(0.5).setDepth(FX_DEPTH + 50);
-    t.setScale(0.6);
+    t.setScale(Math.max(0.6, 20 / size));
     this.tweens.add({ targets: t, scale: 1, duration: 120, ease: 'Back.out' });
     this.tweens.add({ targets: t, y: y - rise, duration: dur, ease: 'Cubic.out' });
     this.tweens.add({ targets: t, alpha: 0, delay: dur * 0.6, duration: dur * 0.4, onComplete: () => { t.destroy(); this.floating--; } });

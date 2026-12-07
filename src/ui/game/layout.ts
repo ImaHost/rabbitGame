@@ -31,13 +31,18 @@ export const GATE = { x0: ZONE.x1 - 14, x1: W, cx: 1768, cy: 392 };
 /** Centre block of the bottom strip: same 720 px wide design as the old portrait HUD, shifted. */
 export const BX = 600;
 export const BW = 720;
-export const DICE = { y0: 700, y1: 788 };
-export const BENCH = { y0: 794, y1: 872 };
-export const SHOP = { y0: 878, y1: 1018 };
-export const ACTION = { y0: 1022, y1: 1078 };
+export const HUD_MARGIN = 12;
+export const HUD_GAP = 10;
+export const DICE = { y0: 706, y1: 794 };
+export const BENCH = { y0: 800, y1: 878 };
+export const SHOP = { y0: 884, y1: 1024 };
+export const ACTION = { y0: 1030, y1: H - HUD_MARGIN };
 /** Bottom-left block (synergies) and bottom-right block (relics, bag). */
-export const LEFT = { x0: 8, x1: BX - 8, y0: 700, y1: 1078, cx: (8 + BX - 8) / 2 };
-export const RIGHT = { x0: BX + BW + 8, x1: W - 8, y0: 700, y1: 1078, cx: (BX + BW + 8 + W - 8) / 2 };
+export const LEFT = { x0: HUD_MARGIN, x1: BX - HUD_GAP, y0: DICE.y0, y1: ACTION.y1 };
+export const RIGHT = {
+  x0: BX + BW + HUD_GAP, x1: W - HUD_MARGIN, y0: DICE.y0, y1: ACTION.y1,
+  cx: (BX + BW + HUD_GAP + W - HUD_MARGIN) / 2,
+};
 
 /** screen x of a logic y (row); also valid for negative y (approach rows) */
 export const fieldX = (y: number) => BOARD.x0 + CELL_W * (ROWS - 0.5 - y);

@@ -81,7 +81,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.input.on('pointerdown', () => sfx.unlock());
     {
-      const t = text(this, RIGHT.x1 - 70, RIGHT.y1 - 30, sfx.muted ? '소리 끔' : '소리 켬', 17, TXT.dim, { bold: true }).setDepth(250).setInteractive({ useHandCursor: true });
+      const t = text(this, RIGHT.x1 - 70, RIGHT.y1 - 30, sfx.muted ? '소리 끔' : '소리 켬', 20, TXT.dim, { bold: true }).setDepth(250).setInteractive({ useHandCursor: true });
       t.on('pointerup', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); t.setText(sfx.muted ? '소리 끔' : '소리 켬'); if (!sfx.muted) sfx.click(); });
     }
     // reset per-run state (scene instances are reused between runs)
@@ -168,7 +168,7 @@ export class GameScene extends Phaser.Scene {
     const c = this.add.container(0, 0).setDepth(2000);
     c.add(this.add.rectangle(0, 0, W, H, 0x000000, 0.8).setOrigin(0).setInteractive());
     c.add(text(this, W / 2, 420, title, 32, TXT.bad, { serif: true }));
-    c.add(text(this, W / 2, 480, detail, 18, TXT.dim, { wordWrap: { width: 600 }, align: 'center' }));
+    c.add(text(this, W / 2, 480, detail, 20, TXT.dim, { wordWrap: { width: 600 }, align: 'center' }));
     c.add(new Button(this, W / 2, 600, 320, 76, '타이틀로', { skin: 'dark', onClick: () => this.scene.start('Title') }));
   }
 
@@ -638,7 +638,7 @@ export class GameScene extends Phaser.Scene {
     const p = toEnemy ? this.enemyPos(target) : this.unitPos(target);
     if (!p) return;
     const n = Math.max(1, Math.round(amount));
-    const size = toEnemy ? Math.min(32, 18 + Math.log10(n + 1) * 5) : 18;
+    const size = toEnemy ? Math.min(32, 20 + Math.log10(n + 1) * 5) : 20;
     this.fx.floatText(p.x + (Math.random() - 0.5) * 24, p.y - 24, `${n}`, color, size, 36, 650);
   }
 
@@ -1007,15 +1007,15 @@ export class GameScene extends Phaser.Scene {
     this.hideItemTip();
     const def = ITEM_BY_ID[defId];
     if (!def) return;
-    const w = 330;
+    const w = 440;
     const tc = ITEM_TIER_COL[def.tier] ?? 0x7ac85a;
-    const body = this.add.text(16, 84, `${def.desc}\n\n토끼에게 끌어다 놓으면 장착돼요.\n한 토끼에 최대 ${ITEMS_PER_UNIT}개 · 장착하면 뺄 수 없어요.`, style(15, TXT.main, { wordWrap: { width: w - 32, useAdvancedWrap: true }, lineSpacing: 4 }));
+    const body = this.add.text(16, 84, `${def.desc}\n\n토끼에게 끌어다 놓으면 장착돼요.\n한 토끼에 최대 ${ITEMS_PER_UNIT}개 · 장착하면 뺄 수 없어요.`, style(20, TXT.main, { wordWrap: { width: w - 32, useAdvancedWrap: true }, lineSpacing: 4 }));
     const h = body.y + body.height + 16;
     const bg = slice(this, w / 2, h / 2, w, h, 'panel');
     const icon = this.add.image(46, 46, ART.item(defId)).setDisplaySize(56, 56);
     const name = this.add.text(84, 22, def.name, style(22, TXT.main, { serif: true }));
-    const tier = this.add.text(84, 54, ` ${ITEM_TIER_LABEL[def.tier] ?? ''} `, style(13, '#ffffff', { bold: true, backgroundColor: deepen(tc, 0.25), stroke: INK_STROKE, strokeThickness: 2 }));
-    const stat = this.add.text(84 + tier.width + 8, 54, itemStatText(def), style(14, TXT.good, { bold: true }));
+    const tier = this.add.text(84, 54, ` ${ITEM_TIER_LABEL[def.tier] ?? ''} `, style(20, '#ffffff', { bold: true, backgroundColor: deepen(tc, 0.25), stroke: INK_STROKE, strokeThickness: 2 }));
+    const stat = this.add.text(84 + tier.width + 8, 54, itemStatText(def), style(20, TXT.good, { bold: true }));
     const cx = Math.max(8, Math.min(x - w - 40, W - w - 8)), cy = Math.max(64, Math.min(y - h / 2, H - h - 8));
     this.itemTip = this.add.container(cx, cy, [bg, icon, name, tier, stat, body]).setDepth(640).setAlpha(0);
     this.tweens.add({ targets: this.itemTip, alpha: 1, duration: 120 });

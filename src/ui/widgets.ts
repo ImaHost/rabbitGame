@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import { ART, UI_SLICE } from '../art';
 import { COL, TXT, bright, style, text } from './theme';
 
-export type Skin = 'panel' | 'inset' | 'gold' | 'dark' | 'arcane' | 'chip' | 'chipElite' | 'chipBoss';
+export type Skin = 'panel' | 'inset' | BtnSkin | 'chip' | 'chipElite' | 'chipBoss';
 const SKIN_KEY: Record<Skin, string> = {
-  panel: ART.ui.panel, inset: ART.ui.inset, gold: ART.ui.btnGold, dark: ART.ui.btnDark, arcane: ART.ui.btnArcane,
+  panel: ART.ui.panel, inset: ART.ui.inset, gold: ART.ui.btnGold, dark: ART.ui.btnDark, arcane: ART.ui.btnArcane, mint: ART.ui.btnMint,
   chip: ART.ui.chip, chipElite: ART.ui.chipElite, chipBoss: ART.ui.chipBoss,
 };
 
@@ -28,9 +28,9 @@ export function rule(scene: Phaser.Scene, cx: number, y: number, w: number, alph
   return scene.add.image(cx, y, ART.ui.divider).setDisplaySize(w, h).setAlpha(Math.min(1, alpha + 0.15));
 }
 
-export type BtnSkin = 'gold' | 'dark' | 'arcane';
-const SKIN_TEXT: Record<BtnSkin, string> = { gold: '#6b4a33', dark: '#6b4a33', arcane: '#4c5f6e' };
-const SKIN_STROKE: Record<BtnSkin, [string, number]> = { gold: ['#000000', 0], dark: ['#000000', 0], arcane: ['#000000', 0] };
+export type BtnSkin = 'gold' | 'dark' | 'arcane' | 'mint';
+const SKIN_TEXT: Record<BtnSkin, string> = { gold: TXT.main, dark: TXT.main, arcane: TXT.main, mint: TXT.main };
+const SKIN_STROKE: Record<BtnSkin, [string, number]> = { gold: ['#000000', 0], dark: ['#000000', 0], arcane: ['#000000', 0], mint: ['#000000', 0] };
 
 export interface ButtonOpts {
   skin?: BtnSkin;
@@ -175,7 +175,7 @@ export class Toaster {
 
   show(msg: string, color: string = TXT.main, holdMs = 1500) {
     const s = this.scene;
-    const t = s.add.text(0, -2, msg, style(22, bright(color), { bold: true, align: 'center', lineSpacing: 4, stroke: '#4a2c1a', strokeThickness: 3, wordWrap: { width: 560, useAdvancedWrap: true } })).setOrigin(0.5);
+    const t = s.add.text(0, -2, msg, style(24, bright(color), { bold: true, align: 'center', lineSpacing: 4, stroke: '#4a2c1a', strokeThickness: 3, wordWrap: { width: 560, useAdvancedWrap: true } })).setOrigin(0.5);
     const w = Math.min(640, Math.max(200, t.width + 56)), h = Math.max(52, t.height + 28);
     const b = slice(s, 0, 0, w, h, 'dark');
     const c = s.add.container(this.cx, this.baseY, [b, t]).setDepth(this.depth).setAlpha(0);

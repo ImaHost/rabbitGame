@@ -78,7 +78,7 @@ export class UnitView extends Phaser.GameObjects.Container {
         this.sprite.setTint(0x4a4a5a).setAlpha(0.55);
         this.sprite.setAngle(-80);
         this.sprite.setY(this.feetY() - 6);
-        this.koText ??= this.scene.add.text(0, -10, '기절', style(17, '#ff9aa6', { bold: true, stroke: '#3a2214', strokeThickness: 4 })).setOrigin(0.5);
+        this.koText ??= this.scene.add.text(0, -10, '기절', style(20, '#ff9aa6', { bold: true, stroke: '#3a2214', strokeThickness: 4 })).setOrigin(0.5);
         this.add(this.koText);
         this.koText.setVisible(true);
       } else {

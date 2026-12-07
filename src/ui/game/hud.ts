@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { ART } from '../../art';
-import { COMBO_LABEL, ITEM_BY_ID, RARITY_COLOR, RARITY_LABEL, RELIC_BY_ID, SYNERGIES, SYNERGY_BY_ID, UNIT_BY_ID, UNITS, LANES, ROWS, synergyOfRole, type ComboKind, type ItemDef, type ItemInstance, type ItemOffer, type RunSnapshot, type ShopOffer, type SynergyId } from '../../game';
-import { COL, COMBO_COL, TXT, INK_STROKE, bright, deepen, rarityHex, style, text } from '../theme';
+import { COMBO_LABEL, ITEM_BY_ID, RARITY_LABEL, RELIC_BY_ID, SYNERGIES, SYNERGY_BY_ID, UNIT_BY_ID, UNITS, LANES, ROWS, synergyOfRole, type ComboKind, type ItemDef, type ItemInstance, type ItemOffer, type RunSnapshot, type ShopOffer, type SynergyId } from '../../game';
+import { COL, COMBO_COL, SHOP_RARITY_COLOR, TXT, INK_STROKE, bright, deepen, hexStr, style, text } from '../theme';
 import { Bar, Button, panel, rule, slice } from '../widgets';
-import { ACTION, BAG, BASE, BENCH, BENCH_X, BOARD, BW, BX, CELL, CELL_W, DICE, FIELD, ITEM_CARD, LANE_Y0, LEFT, RIGHT, SHOP, SHOP_BTN, SHOP_CARD, TOP, W, ZONE, bagSlots, benchSlots, fieldY, shopCardX, shopCardY } from './layout';
+import { ACTION, BAG, BASE, BENCH, BENCH_X, BOARD, BW, BX, CELL, CELL_W, DICE, FIELD, HUD_MARGIN, ITEM_CARD, LANE_Y0, LEFT, RIGHT, SHOP, SHOP_BTN, SHOP_CARD, TOP, W, ZONE, bagSlots, benchSlots, fieldY, shopCardX, shopCardY } from './layout';
 import type { Fx } from './fx';
 
 export interface HudActions {
@@ -55,6 +55,10 @@ export function itemStatText(def: ItemDef | undefined, sep = ' · ', compact = f
 export const ITEM_TIER_COL: Record<number, number> = { 1: 0x7ac85a, 2: 0x5fb4e8, 3: 0xf3b42a };
 export const ITEM_TIER_LABEL: Record<number, string> = { 1: '기본', 2: '고급', 3: '희귀' };
 
+const SIGN_Y = TOP.y1 / 2;
+const RESOURCE_WIDTH = 176;
+const GOLD_ICON_X = W / 2 - 26;
+
 // ---------------------------------------------------------------- top bar
 export class TopBar {
   private wave: Phaser.GameObjects.Text;
@@ -68,26 +72,23 @@ export class TopBar {
   private goldHoldUntil = 0;
   /** Delay the gold counter (so dice coins can fly in before the number changes). */
   holdGold(ms: number) { this.goldHoldUntil = Math.max(this.goldHoldUntil, this.scene.time.now + ms); }
-  get goldIconPos() { return { x: 1000, y: 28 }; }
+  get goldIconPos() { return { x: GOLD_ICON_X, y: SIGN_Y }; }
 
   constructor(private scene: Phaser.Scene, private fx: Fx) {
     const s = scene;
-    // wooden plank bar
-    // v0.9: two rounded sign boards floating over the scene (wave ribbon on the left, resources in the middle)
-    slice(s, 170, 30, 320, 50, 'panel').setDepth(HUD_DEPTH);
-    slice(s, 1040, 30, 560, 50, 'panel').setDepth(HUD_DEPTH);
-    this.wave = text(s, 34, 28, '', 26, TXT.main, { serif: true }).setOrigin(0, 0.5).setDepth(HUD_DEPTH + 1);
-    this.tagText = text(s, 0, 0, '', 15, TXT.dark, { bold: true });
+    slice(s, HUD_MARGIN + 160, SIGN_Y, 320, 48, 'panel').setDepth(HUD_DEPTH);
+    slice(s, W / 2, SIGN_Y, RESOURCE_WIDTH * 3, 48, 'panel').setDepth(HUD_DEPTH);
+    this.wave = text(s, HUD_MARGIN + 22, SIGN_Y - 1, '', 26, TXT.main, { serif: true }).setOrigin(0, 0.5).setDepth(HUD_DEPTH + 1);
+    this.tagText = text(s, 0, 0, '', 20, TXT.dark, { bold: true });
     this.tagBgs = { boss: slice(s, 0, 0, 64, 28, 'chipBoss'), elite: slice(s, 0, 0, 64, 28, 'chipElite') };
-    this.tag = s.add.container(0, 28, [this.tagBgs.boss, this.tagBgs.elite, this.tagText]).setDepth(HUD_DEPTH + 1);
-    const item = (x: number, icon: string, color: string) => {
-      s.add.image(x, 28, icon).setDisplaySize(34, 34).setDepth(HUD_DEPTH + 1);
-      void color;
-      return text(s, x + 22, 28, '', 25, TXT.main, { bold: true }).setOrigin(0, 0.5).setDepth(HUD_DEPTH + 1);
+    this.tag = s.add.container(0, SIGN_Y - 1, [this.tagBgs.boss, this.tagBgs.elite, this.tagText]).setDepth(HUD_DEPTH + 1);
+    const item = (x: number, icon: string) => {
+      s.add.image(x, SIGN_Y, icon).setDisplaySize(30, 30).setDepth(HUD_DEPTH + 1);
+      return text(s, x + 22, SIGN_Y - 1, '', 25, TXT.main, { bold: true }).setOrigin(0, 0.5).setDepth(HUD_DEPTH + 1);
     };
-    this.hp = item(810, ART.icon.heart, '#ffd6d8');
-    this.gold = item(1000, ART.icon.gold, TXT.honey);
-    this.shards = item(1190, ART.icon.shard, '#d4f7a8');
+    this.hp = item(GOLD_ICON_X - RESOURCE_WIDTH, ART.icon.heart);
+    this.gold = item(GOLD_ICON_X, ART.icon.gold);
+    this.shards = item(GOLD_ICON_X + RESOURCE_WIDTH, ART.icon.shard);
   }
 
   update(st: Readonly<RunSnapshot>) {
@@ -101,7 +102,7 @@ export class TopBar {
         const w = this.tagText.width + 24;
         this.tagBgs.boss.setVisible(kind === 'boss').setSize(w, 28);
         this.tagBgs.elite.setVisible(kind === 'elite').setSize(w, 28);
-        this.tag.setX(34 + this.wave.width + 12 + w / 2);
+        this.tag.setX(this.wave.x + this.wave.width + 12 + w / 2);
       }
       L.wave = st.wave; L.kind = kind;
     }
@@ -113,7 +114,7 @@ export class TopBar {
     if (st.gold !== L.gold && this.scene.time.now >= this.goldHoldUntil) {
       if (L.gold >= 0) {
         const d = st.gold - L.gold;
-        this.fx.floatText(this.gold.x + this.gold.width + 22, 42, (d > 0 ? '+' : '') + d, d > 0 ? TXT.gold : TXT.bad, 19, 24, 700);
+        this.fx.floatText(this.gold.x + this.gold.width + 22, 42, (d > 0 ? '+' : '') + d, d > 0 ? TXT.gold : TXT.bad, 20, 24, 700);
         this.scene.tweens.add({ targets: this.gold, scale: 1.12, duration: 90, yoyo: true });
       }
       this.gold.setText(`${st.gold}`);
@@ -192,12 +193,12 @@ export class FieldFrame {
     const plate = s.add.graphics().setDepth(6);
     void plate;
     slice(s, 128, barY, 236, 46, 'panel').setDepth(6);
-    text(s, 46, barY - 1, '마을', 19, TXT.main, { serif: true }).setDepth(6);
+    text(s, 46, barY - 1, '마을', 20, TXT.main, { serif: true }).setDepth(6);
     // red haze over the village that grows as it is hurt
     this.hurt = s.add.image(BASE.cx, BASE.cy, ART.fx2.glow).setTint(0xe9897c).setDisplaySize(760, 520).setAlpha(0).setDepth(3);
     this.baseBar = new Bar(s, 80, barY, 96, 14, COL.crimson, 0x3a2214);
     this.baseBar.back.setDepth(7).setStrokeStyle(2, 0xb98758, 1); this.baseBar.fill.setDepth(7);
-    this.baseText = text(s, 184, barY, '', 18, TXT.main, { bold: true }).setOrigin(0, 0.5).setDepth(6);
+    this.baseText = text(s, 184, barY, '', 20, TXT.main, { bold: true }).setOrigin(0, 0.5).setDepth(6);
     this.baseFlash = s.add.rectangle(0, 0, BASE.x1, 420, 0xe9897c, 1).setOrigin(0).setDepth(250).setAlpha(0);
     s.time.addEvent({ delay: 260, loop: true, callback: () => this.smoke() });
 
@@ -208,26 +209,26 @@ export class FieldFrame {
     wood.fillStyle(0xffffff, 0.35).fillRect(0, FIELD.y1 + 4, W, 2);
 
     // left block: deploy count, 족보 guide, synergies
-    panel(s, LEFT.x0, LEFT.y0 + 2, LEFT.x1 - LEFT.x0, LEFT.y1 - LEFT.y0 - 2).setDepth(5);
+    panel(s, LEFT.x0, LEFT.y0, LEFT.x1 - LEFT.x0, LEFT.y1 - LEFT.y0).setDepth(5);
     text(s, LEFT.x0 + 50, LEFT.y0 + 36, '배치', 20, TXT.dim, { bold: true }).setDepth(6);
     this.deploy = text(s, LEFT.x0 + 120, LEFT.y0 + 36, '', 30, TXT.main, { bold: true }).setDepth(6);
-    text(s, LEFT.x0 + 262, LEFT.y0 + 36, '시너지', 22, TXT.main, { serif: true }).setDepth(6);
+    text(s, (LEFT.x0 + LEFT.x1) / 2, LEFT.y0 + 36, '시너지', 22, TXT.main, { serif: true }).setDepth(6);
     this.synergy = new SynergyPanel(s);
     this.guideBtn = new Button(s, LEFT.x1 - 96, LEFT.y0 + 36, 164, 50, '족보', {
-      skin: 'arcane', fontSize: 22, serif: true, icon: ART.icon2.dice, iconSize: 32,
+      skin: 'arcane', fontSize: 22, serif: true, icon: ART.die(5), iconSize: 32,
       onClick: () => actions.openGuide(),
     }).setDepth(HUD_DEPTH - 10);
 
     // right block: relics (3 slots, one per relic wave) + bag
-    panel(s, RIGHT.x0, RIGHT.y0 + 2, RIGHT.x1 - RIGHT.x0, RIGHT.y1 - RIGHT.y0 - 2).setDepth(5);
-    text(s, RIGHT.cx, RIGHT.y0 + 30, '유물', 22, TXT.main, { serif: true }).setDepth(6);
+    panel(s, RIGHT.x0, RIGHT.y0, RIGHT.x1 - RIGHT.x0, RIGHT.y1 - RIGHT.y0).setDepth(5);
+    text(s, RIGHT.cx, RIGHT.y0 + 36, '유물', 22, TXT.main, { serif: true }).setDepth(6);
     this.relicLayer = s.add.container(0, 0).setDepth(6);
     this.bag = new BagPanel(s, actions);
 
     // dice tray / bench / shop panels (centre block)
-    panel(s, BX + 6, DICE.y0, BW - 12, DICE.y1 - DICE.y0).setDepth(5);
-    panel(s, BX + 6, BENCH.y0, BW - 12, BENCH.y1 - BENCH.y0).setDepth(5);
-    panel(s, BX + 6, SHOP.y0, BW - 12, SHOP.y1 - SHOP.y0).setDepth(5);
+    for (const row of [DICE, BENCH, SHOP]) {
+      panel(s, BX, row.y0, BW, row.y1 - row.y0).setDepth(5);
+    }
   }
 
   /** Smoke / embers over the village: more as its HP drops (so it visibly suffers). */
@@ -296,7 +297,7 @@ export class FieldFrame {
         const id = st.relics[i];
         if (!id) {
           const slot = this.scene.add.circle(x, y, size / 2, 0x3a2214, 0.35).setStrokeStyle(2, 0xfff1d6, 0.5);
-          const lbl = this.scene.add.text(x, y, `${RELIC_WAVES[i] ?? ''}`, style(15, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 3 })).setOrigin(0.5).setAlpha(0.85);
+          const lbl = this.scene.add.text(x, y, `${RELIC_WAVES[i] ?? ''}`, style(20, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 3 })).setOrigin(0.5).setAlpha(0.85);
           this.relicLayer.add([slot, lbl]);
           continue;
         }
@@ -307,16 +308,15 @@ export class FieldFrame {
         if (i >= prevN) { const sc = ring.scale; ring.setScale(0); this.scene.tweens.add({ targets: ring, scale: sc, duration: 300, ease: 'Back.out' }); }
       }
       const r = st.relics.length ? '' : '5·10·15 웨이브 보상';
-      this.relicLayer.add(this.scene.add.text(RIGHT.cx, RIGHT.y0 + 128, r || '눌러서 효과 보기', style(13, TXT.cream, { bold: true, align: 'center', stroke: INK_STROKE, strokeThickness: 3 })).setOrigin(0.5));
+      this.relicLayer.add(this.scene.add.text(RIGHT.cx, RIGHT.y0 + 128, r || '눌러서 효과 보기', style(20, TXT.cream, { bold: true, align: 'center', stroke: INK_STROKE, strokeThickness: 3 })).setOrigin(0.5));
       void RELIC_BY_ID;
     }
   }
 }
 
 // ---------------------------------------------------------------- synergy column (left)
-const hexStr = (c: number) => '#' + c.toString(16).padStart(6, '0');
-const SYN_Y0 = LEFT.y0 + 104, SYN_STEP = 64, SYN_W = 180, SYN_H = 56, SYN_COLS = 3;
-const synX = (i: number) => LEFT.x0 + 16 + SYN_W / 2 + (i % SYN_COLS) * (SYN_W + 8);
+const SYN_Y0 = LEFT.y0 + 104, SYN_STEP = 64, SYN_W = 178, SYN_H = 56, SYN_COLS = 3;
+const synX = (i: number) => (LEFT.x0 + LEFT.x1) / 2 + (i % SYN_COLS - 1) * (SYN_W + 8);
 const synY = (i: number) => SYN_Y0 + Math.floor(i / SYN_COLS) * SYN_STEP;
 
 export class SynergyPanel {
@@ -331,8 +331,8 @@ export class SynergyPanel {
       const glow = s.add.rectangle(X, y, SYN_W + 6, SYN_H + 6, def.color, 0.0).setDepth(5);
       const bg = s.add.rectangle(X, y, SYN_W, SYN_H, 0xefe5d0, 1).setStrokeStyle(2, 0xcdb48e, 1).setDepth(5);
       const gem = s.add.circle(X - 72, y - 10, 9, def.color, 0.35).setStrokeStyle(2, 0x4a2c1a, 0.9).setDepth(6);
-      const name = text(s, X - 57, y - 10, def.name, 18, TXT.dim, { bold: true }).setOrigin(0, 0.5).setDepth(6);
-      const count = text(s, X - 78, y + 14, '', 14, TXT.faint, { bold: true }).setOrigin(0, 0.5).setDepth(6);
+      const name = text(s, X - 57, y - 10, def.name, 20, TXT.dim, { bold: true }).setOrigin(0, 0.5).setDepth(6);
+      const count = text(s, X - 78, y + 14, '', 20, TXT.faint, { bold: true }).setOrigin(0, 0.5).setDepth(6);
       // one pip per tier threshold (right side)
       const pips = def.need.map((_, k) => s.add.circle(X + 74 - (def.need.length - 1 - k) * 15, y + 14, 5, def.color, 0.2).setStrokeStyle(1.5, 0x4a2c1a, 0.8).setDepth(6));
       bg.setInteractive({ useHandCursor: true });
@@ -377,7 +377,7 @@ export class SynergyPanel {
     const members = UNITS.filter(u => synergyOfRole(u.role)?.id === id).map(u => u.name).join(' · ');
     const lines = def.need.map((n, i) => `(${n}명) ${def.desc[i]}`).join('\n');
     const w = 380;
-    const body = s.add.text(16, 46, `${lines}\n\n유닛: ${members}\n서로 다른 유닛만 셉니다 (같은 유닛·별은 1명)`, style(15, TXT.main, { wordWrap: { width: w - 32, useAdvancedWrap: true }, lineSpacing: 4 }));
+    const body = s.add.text(16, 46, `${lines}\n\n유닛: ${members}\n서로 다른 유닛만 셉니다 (같은 유닛·별은 1명)`, style(20, TXT.main, { wordWrap: { width: w - 32, useAdvancedWrap: true }, lineSpacing: 4 }));
     const h = body.height + 62;
     const bg = slice(s, w / 2, h / 2, w, h, 'panel');
     const title = s.add.text(16, 14, `${def.name} 시너지`, style(22, deepen(def.color, 0.45), { serif: true }));
@@ -405,8 +405,8 @@ export class BagPanel {
 
   constructor(private scene: Phaser.Scene, _actions: HudActions) {
     text(scene, RIGHT.cx, BAG.y0 - 24, '가방', 22, TXT.main, { serif: true }).setDepth(6);
-    this.count = text(scene, RIGHT.cx, 0, '', 16, TXT.dim, { bold: true }).setDepth(6);
-    this.hint = text(scene, RIGHT.cx, 0, '아이템을 토끼에게 끌어다 놓으면 장착', 15, TXT.dim, { bold: true, align: 'center' }).setDepth(6);
+    this.count = text(scene, RIGHT.cx, 0, '', 20, TXT.dim, { bold: true }).setDepth(6);
+    this.hint = text(scene, RIGHT.cx, 0, '아이템을 토끼에게 끌어다 놓으면 장착', 20, TXT.dim, { bold: true, align: 'center' }).setDepth(6);
   }
 
   slotPos(i: number) { return bagSlots(Math.max(this.n, i + 1))[i]; }
@@ -495,8 +495,8 @@ export class DiceTray {
   private sig = '';
   private hintSig = '';
   private glowSig = '';
-  private size = 54;
-  private readonly cy = DICE.y0 + 36;
+  private readonly size = 44;
+  private readonly cy = DICE.y0 + 27;
   private rollBtn: Button;
   private rollPulse: Phaser.Tweens.Tween;
 
@@ -505,12 +505,12 @@ export class DiceTray {
     panel(s, WELL.x0, DICE.y0 + 6, WELL.x1 - WELL.x0, DICE.y1 - DICE.y0 - 12, 'inset').setDepth(6);
     this.combo = text(s, INFO_CX, DICE.y0 + 20, '', 26, TXT.main, { serif: true }).setDepth(HUD_DEPTH);
     this.goldLine = text(s, INFO_CX, DICE.y0 + 46, '', 22, TXT.gold, { bold: true }).setDepth(HUD_DEPTH);
-    this.detail = text(s, INFO_CX, DICE.y0 + 67, '', 14, TXT.dim).setDepth(HUD_DEPTH);
-    this.guideLink = text(s, INFO_CX, DICE.y0 + 67, '족보가 나오면 보너스 · 족보 보기', 15, TXT.gold, { bold: true }).setDepth(HUD_DEPTH);
+    this.detail = text(s, INFO_CX, DICE.y0 + 67, '', 20, TXT.dim).setDepth(HUD_DEPTH);
+    this.guideLink = text(s, INFO_CX, DICE.y0 + 70, '족보가 나오면 보너스 · 족보 보기', 20, TXT.gold, { bold: true }).setDepth(HUD_DEPTH);
     this.guideLink.setInteractive({ useHandCursor: true }).on('pointerup', () => this.actions.openGuide());
-    this.hint = text(s, DICE_CX, DICE.y1 - 17, '', 14, TXT.dim, { bold: true }).setDepth(HUD_DEPTH);
+    this.hint = text(s, DICE_CX, DICE.y1 - 19, '', 20, TXT.dim, { bold: true, align: 'center', lineSpacing: -3 }).setDepth(HUD_DEPTH);
     this.lockIcon = s.add.image(WELL.x0 + 18, DICE.y0 + 22, ART.icon.lock).setDisplaySize(24, 24).setDepth(HUD_DEPTH + 2).setVisible(false);
-    this.bonusChip = text(s, BX + 704, DICE.y0 + 4, '', 14, '#ffffff', { bold: true, backgroundColor: '#5fb84a' }).setOrigin(1, 0).setDepth(HUD_DEPTH + 2).setVisible(false);
+    this.bonusChip = text(s, BX + 704, DICE.y0 - 8, '', 20, '#ffffff', { bold: true, backgroundColor: '#5fb84a' }).setOrigin(1, 1).setDepth(HUD_DEPTH + 2).setVisible(false);
     const sep = s.add.graphics().setDepth(6);
     sep.lineStyle(2, 0xb08050, 0.45).lineBetween(BX + 432, DICE.y0 + 16, BX + 432, DICE.y1 - 18);
     this.rollBtn = new Button(s, DICE_CX, DICE.y0 + 44, 372, 64, '주사위 굴리기', {
@@ -530,7 +530,6 @@ export class DiceTray {
     for (const d of this.dice) d.destroy();
     for (const g of this.glows) g.destroy();
     this.dice = []; this.glows = []; this.glowSig = '';
-    this.size = n <= 4 ? 54 : n === 5 ? 50 : 46;
     const gap = n <= 4 ? 16 : 10;
     const total = n * this.size + (n - 1) * gap;
     const x0 = DICE_CX - total / 2 + this.size / 2;
@@ -640,7 +639,7 @@ export class DiceTray {
         this.dice.forEach(x => x.setAlpha(0.6).setTint(0xc8b090));
         this.lockIcon.setVisible(true);
       } else if (d.freeRerollsLeft > 0) {
-        this.hint.setText(`주사위를 눌러 재굴림 (무료 ${d.freeRerollsLeft}회) · 오를 때만 바뀜`).setColor(TXT.good);
+        this.hint.setText(`주사위를 눌러 재굴림 (무료 ${d.freeRerollsLeft}회)\n오를 때만 바뀜`).setColor(TXT.good);
         this.dice.forEach(x => x.setAlpha(1).clearTint());
         this.lockIcon.setVisible(false);
       } else {
@@ -664,9 +663,9 @@ export class BenchFrame {
   private label: Phaser.GameObjects.Text;
   constructor(private scene: Phaser.Scene) {
     const lx = (BX + 16 + BENCH_X.x0) / 2, rx = (BENCH_X.x1 + BX + BW - 16) / 2;
-    text(scene, lx, BENCH.y0 + 25, '대기석', 16, TXT.dim, { bold: true }).setDepth(6);
+    text(scene, lx, BENCH.y0 + 25, '대기석', 20, TXT.dim, { bold: true }).setDepth(6);
     this.label = text(scene, lx, BENCH.y0 + 52, '', 22, TXT.main, { bold: true }).setDepth(6);
-    text(scene, rx, (BENCH.y0 + BENCH.y1) / 2, '끌어서 배치\n상점에 놓으면\n판매', 13, TXT.dim, { bold: true, align: 'center', lineSpacing: 1 }).setDepth(6);
+    text(scene, rx, (BENCH.y0 + BENCH.y1) / 2, '끌어서 배치\n상점에 놓으면\n판매', 20, TXT.dim, { bold: true, align: 'center', lineSpacing: -3 }).setDepth(6);
   }
   update(st: Readonly<RunSnapshot>) {
     if (st.benchSlots !== this.n) {
@@ -725,8 +724,7 @@ class ShopCard {
     }
     if (o) {
       const afford = gold >= o.price;
-      this.content.setAlpha(afford ? 1 : 0.5);
-      this.priceText?.setColor(afford ? TXT.gold : TXT.bad);
+      this.priceText?.setColor(afford ? TXT.main : TXT.bad);
     }
     this.lockBtn.setVisible(!!o);
     this.c.setAlpha(canAct || !o ? 1 : 0.75);
@@ -739,45 +737,39 @@ class ShopCard {
     const w = SHOP_CARD.w, h = SHOP_CARD.h;
     this.empty.setVisible(!o);
     if (!o) {
-      this.content.add(s.add.text(0, 0, '구매 완료', style(17, TXT.faint, { bold: true })).setOrigin(0.5));
+      this.content.add(s.add.text(0, 0, '구매 완료', style(20, TXT.faint, { bold: true })).setOrigin(0.5));
       return;
     }
     const def = UNIT_BY_ID[o.defId];
     const r = def?.rarity ?? 'common';
-    // frame_<rarity> is 168×220 with a 148² portrait window and a 46px name plate; nine-slice keeps
-    // the border/plate crisp while squeezing the window into a wide face crop.
-    const SL = 18, ST = 16, SB = 60;
-    const frame = s.add.nineslice(0, 0, ART.frame(r), undefined, w, h, SL, SL, ST, SB);
-    const midScale = (h - ST - SB) / (220 - ST - SB);
-    const winTop = -h / 2 + 10;
-    const winBot = -h / 2 + ST + (158 - ST) * midScale;
-    const winH = winBot - winTop, winW = w - 20;
-    const ps = winW / 160;
+    const frame = slice(s, 0, 0, w, h, 'panel');
+    const winTop = -h / 2 + 8, winBot = h / 2 - 44;
+    const winH = winBot - winTop, winW = w - 16;
+    const window = slice(s, 0, (winTop + winBot) / 2, winW, winH, 'inset');
+    const ps = (winW - 6) / 160;
     const cropH = Math.min(160, winH / ps);
     const cropY = Math.max(0, Math.min(160 - cropH, 76 - cropH / 2));
     const portrait = s.add.image(0, 0, ART.portrait(o.defId)).setScale(ps).setCrop(0, cropY, 160, cropH);
     portrait.setY(winTop + winH / 2 - (cropY + cropH / 2 - 80) * ps);
-    const plateY = h / 2 - SB + (187 - 160);
-    const name = s.add.text(-w / 2 + 13, plateY, def?.name ?? o.defId, style(17, TXT.main, { bold: true })).setOrigin(0, 0.5);
-    this.priceText = s.add.text(w / 2 - 12, plateY, `${o.price}`, style(19, TXT.gold, { bold: true })).setOrigin(1, 0.5);
+    const plateY = h / 2 - 24;
+    const buyPlate = slice(s, 0, plateY + 2, w - 16, 34, 'gold');
+    const name = s.add.text(-w / 2 + 13, plateY, def?.name ?? o.defId, style(20, TXT.main, { bold: true })).setOrigin(0, 0.5);
+    this.priceText = s.add.text(w / 2 - 12, plateY, `${o.price}`, style(20, TXT.main, { bold: true })).setOrigin(1, 0.5);
     const coin = s.add.image(this.priceText.x - this.priceText.width - 11, plateY, ART.icon.gold).setDisplaySize(20, 20);
-    const rar = s.add.text(-w / 2 + 11, winBot - 2, ` ${RARITY_LABEL[r]} `, style(13, '#ffffff', { bold: true, backgroundColor: deepen(RARITY_COLOR[r], 0.2), stroke: INK_STROKE, strokeThickness: 2 })).setOrigin(0, 1);
-    this.content.add([frame, portrait, name, coin, this.priceText, rar]);
+    const rar = s.add.text(-w / 2 + 13, winTop + 3, RARITY_LABEL[r], style(20, TXT.main));
+    const rarityBadge = s.add.graphics();
+    rarityBadge.fillStyle(SHOP_RARITY_COLOR[r], 1).fillRoundedRect(rar.x - 3, rar.y, rar.width + 6, rar.height, 5);
+    this.content.add([frame, window, portrait, buyPlate, name, coin, this.priceText, rarityBadge, rar]);
     const syn = def ? synergyOfRole(def.role) : undefined;
     if (syn) {
-      this.content.add(s.add.text(w / 2 - 11, winBot - 2, ` ${syn.name} `, style(13, TXT.dark, { bold: true, backgroundColor: hexStr(syn.color) })).setOrigin(1, 1));
+      this.content.add(s.add.text(w / 2 - 11, winBot - 2, syn.name, style(20, TXT.main, { backgroundColor: hexStr(syn.color) })).setOrigin(1, 1));
     }
     if (o.guaranteed) {
-      this.content.add(s.add.text(-w / 2 + 12, winTop + 2, ' 확정 ', style(14, TXT.dark, { bold: true, backgroundColor: '#ffd45a' })));
-    }
-    if (o.locked) {
-      const g = s.add.graphics();
-      g.lineStyle(4, 0xff8a2a, 1).strokeRoundedRect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 14);
-      this.content.add(g);
+      this.content.add(s.add.text(-w / 2 + 11, winBot - 2, '확정', style(20, TXT.main, { backgroundColor: '#F5D98D' })).setOrigin(0, 1));
     }
     this.lockBtn.setPosition(w / 2 - 22, winTop + 16);
     this.lockImg.setAlpha(o.locked ? 1 : 0.5);
-    this.lockBg.setFillStyle(o.locked ? 0xffc444 : 0xfff4dc, 0.95).setStrokeStyle(2, 0x4a2c1a, o.locked ? 1 : 0.6);
+    this.lockBg.setFillStyle(o.locked ? 0xb9d69a : 0xead4ae, 1).setStrokeStyle(2, 0xb98758, 1);
   }
 }
 
@@ -826,8 +818,7 @@ class ItemCard {
     }
     if (o) {
       const afford = gold >= o.price;
-      this.content.setAlpha(afford && !bagFull ? 1 : 0.55);
-      this.priceText?.setColor(afford ? TXT.gold : TXT.bad);
+      this.priceText?.setColor(afford && !bagFull ? TXT.main : TXT.bad);
     }
     this.lockBtn.setVisible(!!o);
     this.c.setAlpha(canAct || !o ? 1 : 0.75);
@@ -840,8 +831,8 @@ class ItemCard {
     const w = ITEM_CARD.w, h = ITEM_CARD.h;
     this.empty.setVisible(!o);
     if (!o) {
-      this.content.add(s.add.text(0, -8, '아이템', style(15, TXT.faint, { bold: true })).setOrigin(0.5));
-      this.content.add(s.add.text(0, 14, '구매 완료', style(15, TXT.faint, { bold: true })).setOrigin(0.5));
+      this.content.add(s.add.text(0, -8, '아이템', style(20, TXT.faint, { bold: true })).setOrigin(0.5));
+      this.content.add(s.add.text(0, 14, '구매 완료', style(20, TXT.faint, { bold: true })).setOrigin(0.5));
       return;
     }
     const def = ITEM_BY_ID[o.defId];
@@ -851,25 +842,21 @@ class ItemCard {
     const win = s.add.graphics();
     win.fillStyle(tc, 0.22).fillRoundedRect(-w / 2 + 9, -h / 2 + 9, w - 18, 54, 10);
     win.lineStyle(2, tc, 0.9).strokeRoundedRect(-w / 2 + 9, -h / 2 + 9, w - 18, 54, 10);
-    const glow = s.add.image(0, -28, ART.fx2.glow).setTint(tc).setDisplaySize(90, 80).setAlpha(0.45);
-    const img = s.add.image(0, -28, ART.item(o.defId)).setDisplaySize(54, 54);
-    const tag = s.add.text(-w / 2 + 10, -h / 2 + 10, ` ${ITEM_TIER_LABEL[tier]} `, style(12, '#ffffff', { bold: true, backgroundColor: deepen(tc, 0.25), stroke: INK_STROKE, strokeThickness: 2 }));
-    const name = s.add.text(0, 11, def?.name ?? o.defId, style(16, TXT.main, { bold: true })).setOrigin(0.5);
-    const st = bagFull ? '가방이 가득 찼어요' : itemStatText(def, ' ', true);
-    const stat = s.add.text(0, 30, st, style(st.length > 9 ? 11 : 13, bagFull ? TXT.bad : TXT.good, { bold: true })).setOrigin(0.5);
-    this.priceText = s.add.text(12, 48, `${o.price}`, style(17, TXT.gold, { bold: true })).setOrigin(0, 0.5);
-    const coin = s.add.image(0, 48, ART.icon.gold).setDisplaySize(18, 18);
+    const glow = s.add.image(4, -37, ART.fx2.glow).setTint(tc).setDisplaySize(70, 58).setAlpha(0.45);
+    const img = s.add.image(13, -37, ART.item(o.defId)).setDisplaySize(36, 36);
+    const tag = s.add.text(-w / 2 + 9, -h / 2 + 10, ITEM_TIER_LABEL[tier], style(20, '#ffffff', { bold: true, backgroundColor: deepen(tc, 0.25), stroke: INK_STROKE, strokeThickness: 2 }));
+    const name = s.add.text(0, -13, def?.name ?? o.defId, style(20, TXT.main, { bold: true })).setOrigin(0.5);
+    const st = bagFull ? '가방이\n가득 찼어요' : itemStatText(def, '\n', true);
+    const stat = s.add.text(0, 18, st, style(20, bagFull ? TXT.bad : TXT.good, { align: 'center', lineSpacing: -5 })).setOrigin(0.5);
+    const buyPlate = slice(s, 0, 48, w - 16, 26, 'gold');
+    this.priceText = s.add.text(12, 47, `${o.price}`, style(20, TXT.main, { bold: true })).setOrigin(0, 0.5);
+    const coin = s.add.image(0, 47, ART.icon.gold).setDisplaySize(18, 18);
     const pw2 = 22 + this.priceText.width;
     coin.setX(-pw2 / 2 + 9); this.priceText.setX(-pw2 / 2 + 22);
-    this.content.add([bg, win, glow, img, tag, name, stat, coin, this.priceText]);
+    this.content.add([bg, win, glow, img, buyPlate, tag, name, stat, coin, this.priceText]);
     s.tweens.add({ targets: img, y: img.y - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    if (o.locked) {
-      const g = s.add.graphics();
-      g.lineStyle(4, 0xff8a2a, 1).strokeRoundedRect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 14);
-      this.content.add(g);
-    }
     this.lockImg.setAlpha(o.locked ? 1 : 0.5);
-    this.lockBg.setFillStyle(o.locked ? 0xffc444 : 0xfff4dc, 0.95).setStrokeStyle(2, 0x4a2c1a, o.locked ? 1 : 0.6);
+    this.lockBg.setFillStyle(o.locked ? 0xb9d69a : 0xead4ae, 1).setStrokeStyle(2, 0xb98758, 1);
   }
 }
 
@@ -888,14 +875,14 @@ export class ShopPanel {
     this.itemCard = new ItemCard(scene, actions);
     const bw = SHOP_BTN.x1 - SHOP_BTN.x0;
     this.reroll = new Button(scene, SHOP_BTN.x0 + bw / 2, SHOP.y0 + 38, bw, 60, '새로고침', {
-      skin: 'arcane', fontSize: 19, sub: '', subSize: 15, icon: ART.icon.reroll, iconSize: 28, onClick: () => actions.rerollShop(),
+      skin: 'arcane', fontSize: 20, sub: '', subSize: 20, icon: ART.icon.reroll, iconSize: 28, onClick: () => actions.rerollShop(),
     }).setDepth(HUD_DEPTH);
     const lw = bw - 56;
     this.level = new Button(scene, SHOP_BTN.x0 + lw / 2, SHOP.y0 + 104, lw, 60, '상점 Lv.1', {
-      skin: 'dark', fontSize: 17, sub: '', subSize: 13, onClick: () => actions.levelUp(),
+      skin: 'mint', fontSize: 20, sub: '', subSize: 20, onClick: () => actions.levelUp(),
     }).setDepth(HUD_DEPTH);
     this.odds = new Button(scene, SHOP_BTN.x1 - 25, SHOP.y0 + 104, 50, 60, '%', {
-      skin: 'dark', fontSize: 20, sub: '확률', subSize: 13, onClick: () => actions.showOdds(),
+      skin: 'arcane', fontSize: 20, sub: '확률', subSize: 20, onClick: () => actions.showOdds(),
     }).setDepth(HUD_DEPTH);
     // sell drop zone (visible only while dragging a unit)
     this.sellBg = scene.add.rectangle(0, 0, BW - 12, SHOP.y1 - SHOP.y0, 0xa32a3a, 0.95).setStrokeStyle(4, 0x4a2c1a, 1);
@@ -919,14 +906,14 @@ export class ShopPanel {
     const sh = st.shop;
     const free = sh.rerollCost === 0 && sh.freeRerollsLeft > 0;
     this.reroll.setSub(free ? `무료 ${sh.freeRerollsLeft}회` : `${sh.rerollCost}골드`);
-    this.reroll.setSubColor(free ? TXT.good : st.gold >= sh.rerollCost ? '#4c5f6e' : TXT.bad);
+    this.reroll.setSubColor(free ? TXT.good : st.gold >= sh.rerollCost ? TXT.main : TXT.bad);
     this.reroll.setEnabled(prep);
     this.level.setLabel(`상점 Lv.${sh.level}`);
     if (sh.levelUpCost === null) {
       this.level.setSub('최대').setSubColor(TXT.dim);
       this.level.setEnabled(false);
     } else {
-      this.level.setSub(`업 ${sh.levelUpCost}골드`).setSubColor(st.gold >= sh.levelUpCost ? TXT.gold : TXT.bad);
+      this.level.setSub(`업 ${sh.levelUpCost}골드`).setSubColor(st.gold >= sh.levelUpCost ? TXT.main : TXT.bad);
       this.level.setEnabled(prep);
     }
   }
@@ -945,15 +932,16 @@ export class ActionBar {
   private phase = '';
   constructor(private scene: Phaser.Scene, actions: HudActions) {
     const cy = (ACTION.y0 + ACTION.y1) / 2;
-    this.start = new Button(scene, BX + BW / 2, cy, 420, 52, '전투 시작', { skin: 'gold', fontSize: 26, onClick: () => actions.startBattle() }).setDepth(HUD_DEPTH);
-    this.speed = new Button(scene, BX + 116, cy, 196, 48, '배속 1×', { skin: 'dark', fontSize: 21, icon: ART.icon2.speed, iconSize: 30, onClick: () => actions.toggleSpeed() }).setDepth(HUD_DEPTH);
+    const h = ACTION.y1 - ACTION.y0;
+    this.start = new Button(scene, BX + BW / 2, cy, 420, h, '전투 시작', { skin: 'gold', fontSize: 26, onClick: () => actions.startBattle() }).setDepth(HUD_DEPTH);
+    this.speed = new Button(scene, BX + 116, cy, 196, h, '배속 1×', { skin: 'dark', fontSize: 21, icon: ART.icon2.speed, iconSize: 30, onClick: () => actions.toggleSpeed() }).setDepth(HUD_DEPTH);
     this.skull = scene.add.image(BX + 450, cy, ART.icon2.skull).setDisplaySize(30, 30).setDepth(HUD_DEPTH);
     this.remain = text(scene, BX + 472, cy, '', 23, TXT.main, { bold: true }).setOrigin(0, 0.5).setDepth(HUD_DEPTH);
     this.note = text(scene, BX + BW / 2, cy, '', 22, TXT.main, { bold: true }).setDepth(HUD_DEPTH);
   }
   setSpeed(n: number) {
     this.speed.setLabel(n > 1 ? `${n}배속 켜짐` : '배속 1×');
-    this.speed.setSkin(n > 1 ? 'gold' : 'dark');
+    this.speed.setSkin(n > 1 ? 'mint' : 'dark');
   }
   update(st: Readonly<RunSnapshot>) {
     if (st.phase !== this.phase) {

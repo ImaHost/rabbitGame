@@ -8,8 +8,8 @@ import { CAVE, CELL, FIELD, GATE, W, ZONE, fieldY } from './layout';
 const ZONE_DEPTH = 8;
 // v0.8 landscape: the approach rows are the strip x 1210..1600 in front of the dungeon gate.
 // Prep: each lane shows its coming enemies as a row of chips (gate side → board side: chips, total, arrow).
-const CHIP_W = 74, CHIP_H = 26, CHIP_GAP = 4, BOSS_H = 56;
-const CHIPS_RIGHT = ZONE.x1 - 24;      // chips are laid out leftwards from here
+const CHIP_W = 74, CHIP_H = 30, CHIP_GAP = 4, BOSS_H = 64, MULTI_H = 76;
+const CHIPS_RIGHT = ZONE.x1 - 8;       // 오른쪽부터 적 미리보기를 배치합니다.
 const TOTAL_X = ZONE.x0 + 70;          // lane total
 const ARROW_X = ZONE.x0 + 28;          // arrow pointing left, toward the board
 const MAX_CHIPS = 3;
@@ -41,7 +41,7 @@ export class EnemyZone {
       .setDisplaySize(painted ? 150 : 520, painted ? 170 : 760).setAlpha(0.18).setDepth(3);
     s.tweens.add({ targets: this.gateGlow, alpha: 0.38, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     if (!painted) this.drawGate();
-    this.caption = text(s, (ZONE.x0 + ZONE.x1) / 2, FIELD.y0 + 30, '', 18, TXT.honey, { bold: true, stroke: INK_STROKE, strokeThickness: 4 })
+    this.caption = text(s, (ZONE.x0 + ZONE.x1) / 2, FIELD.y0 + 30, '', 20, TXT.honey, { bold: true, stroke: INK_STROKE, strokeThickness: 4 })
       .setDepth(ZONE_DEPTH + 1);
     this.chips = s.add.container(0, 0).setDepth(ZONE_DEPTH);
     for (let l = 0; l < LANES; l++) {
@@ -186,7 +186,7 @@ export class EnemyZone {
     const c = s.add.container(x, cy);
     c.add(slice(s, 0, 0, CHIP_W, CHIP_H, it.elite ? 'chipElite' : 'chip'));
     c.add(s.add.image(-CHIP_W / 2 + 17, -1, ART.enemy(it.enemyId)).setDisplaySize(32, 32));
-    c.add(s.add.text(8, 0, `×${it.count}`, style(16, it.elite ? '#6a3a0e' : TXT.main, { bold: true })).setOrigin(0.5));
+    c.add(s.add.text(CHIP_W / 2 - 4, 0, `×${it.count}`, style(20, it.elite ? '#6a3a0e' : TXT.main, { bold: true })).setOrigin(1, 0.5));
     if (it.elite) c.add(s.add.image(-CHIP_W / 2 + 6, -CHIP_H / 2 + 2, ART.icon2.crown).setDisplaySize(18, 18));
     return c;
   }
@@ -198,22 +198,23 @@ export class EnemyZone {
     s.tweens.add({ targets: glow, alpha: 0.65, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     c.add(glow);
     c.add(slice(s, 0, 0, CHIP_W + 4, BOSS_H, 'chipBoss'));
-    c.add(s.add.image(0, -8, ART.enemy(it.enemyId)).setDisplaySize(58, 58));
-    c.add(s.add.text(0, BOSS_H / 2 - 9, it.count > 1 ? `보스 ×${it.count}` : '보스', style(14, '#ffffff', { bold: true, stroke: '#5a1420', strokeThickness: 4 })).setOrigin(0.5));
+    c.add(s.add.image(0, -11, ART.enemy(it.enemyId)).setDisplaySize(46, 46));
+    c.add(s.add.text(0, BOSS_H / 2 - 14, it.count > 1 ? `보스 ×${it.count}` : '보스', style(20, '#ffffff', { bold: true, stroke: '#5a1420', strokeThickness: 4 })).setOrigin(0.5));
     return c;
   }
 
-  /** Two smaller entries side by side (+ "…" when even more types follow). */
+  /** 적 종류별 수량을 한 줄씩 표시합니다. */
   private multiChip(x: number, cy: number, items: LanePreviewItem[], more: boolean): Phaser.GameObjects.Container {
     const s = this.scene;
     const c = s.add.container(x, cy);
-    c.add(slice(s, 0, 0, CHIP_W, CHIP_H, items.some(i => i.elite) ? 'chipElite' : 'chip'));
+    const h = more ? MULTI_H : 56;
+    c.add(slice(s, 0, 0, CHIP_W, h, items.some(i => i.elite) ? 'chipElite' : 'chip'));
     items.forEach((it, i) => {
-      const ex = items.length === 1 ? -10 : more ? (i === 0 ? -21 : 7) : (i === 0 ? -19 : 13);
-      c.add(s.add.image(ex - 7, -1, ART.enemy(it.enemyId)).setDisplaySize(24, 24));
-      c.add(s.add.text(ex + 4, 0, `×${it.count}`, style(13, TXT.main, { bold: true })).setOrigin(0, 0.5));
+      const y = -h / 2 + 15 + i * 24;
+      c.add(s.add.image(-21, y, ART.enemy(it.enemyId)).setDisplaySize(24, 24));
+      c.add(s.add.text(CHIP_W / 2 - 4, y, `×${it.count}`, style(20, TXT.main, { bold: true })).setOrigin(1, 0.5));
     });
-    if (more) c.add(s.add.text(CHIP_W / 2 - 2, 2, '…', style(14, TXT.gold, { bold: true })).setOrigin(1, 0.5));
+    if (more) c.add(s.add.text(0, h / 2 - 13, '…', style(20, TXT.gold, { bold: true })).setOrigin(0.5));
     return c;
   }
 

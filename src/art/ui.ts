@@ -4,7 +4,7 @@
 // UI_SLICE (index.ts) and keeps the edge/center regions uniform along the stretch axis.
 import { type Ctx, P3, lin, mix, rgba, rrect, woodGrain, drawClover, sparkle } from './util';
 
-export type ButtonKind = 'gold' | 'dark' | 'arcane';
+export type ButtonKind = 'gold' | 'dark' | 'arcane' | 'mint';
 export type ChipKind = 'normal' | 'elite' | 'boss';
 
 /** Soft inner shadow along a rounded rect (darker at the top). */
@@ -56,6 +56,7 @@ const BTN: Record<ButtonKind, { body: [number, string][]; lip: string; rim: stri
   gold: { body: [[0, '#FBE6A6'], [1, '#F5D98D']], lip: '#D9B45E', rim: '#C09A48' },      // butter yellow: primary / buy / reward
   dark: { body: [[0, '#F4E4C6'], [1, '#EAD4AE']], lip: '#CDAE80', rim: '#B98758' },      // beige: secondary / lock
   arcane: { body: [[0, '#D3E9F6'], [1, '#BFDDF0']], lip: '#93BDD8', rim: '#7FA9C4' },    // soft sky: refresh / guide
+  mint: { body: [[0, '#B8DCCB'], [1, '#B8DCCB']], lip: '#B9D69A', rim: RIM },
 };
 
 /** ui_btn_* 120×56 (slice 16): chunky rounded pastel button, light rim, soft shadow, small lip. */
