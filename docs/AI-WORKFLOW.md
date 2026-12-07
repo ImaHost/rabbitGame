@@ -23,6 +23,7 @@
 - `game-system` — Claude Code (게임 기능)
 - `ui-ux` — Codex (UI 구현)
 - `integration` — 통합 확인이 필요할 때만
+- 작업 지시·진행 확인·검수·병합은 `main` 탭의 Claude Code 대화 한 곳에서 합니다. Claude가 Orca로 Codex에게 작업을 넘기고, 완료 보고를 받아 사용자에게 정리해 전합니다. 전체 현황은 `npm run status`.
 - 각자 Git 워크트리에서 작업합니다. 시작 전에 `git status`로 커밋 안 된 변경을 확인하고 보존합니다.
 - 강제 push, `reset --hard`, `clean`, 브랜치 삭제는 사용자 승인 없이 하지 않습니다. 원격 push와 `main` 병합도 사용자 승인 후에 합니다.
 
