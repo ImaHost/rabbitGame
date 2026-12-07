@@ -25,7 +25,7 @@ where orca >nul 2>&1 && ( echo [있음] Orca ) || (
   )
 )
 where claude >nul 2>&1 && ( echo [있음] Claude Code ) || (
-  echo [없음] Claude Code CLI - 설치 방법: https://code.claude.com/docs/
+  echo [없음] Claude Code CLI - 같은 폴더의 install-claude-cli.bat 을 실행하세요
 )
 echo.
 echo 다음 단계 (직접 로그인이 필요합니다):
