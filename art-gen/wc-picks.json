@@ -1,0 +1,13 @@
+{
+ "unit-akane": 3, "unit-astra": 4, "unit-bangul": 1, "unit-bawi": 4, "unit-chrono": 2, "unit-dalbit": 3,
+ "unit-dalqueen": 1, "unit-gamja": 2, "unit-haneul": 1, "unit-haru": 2, "unit-hodu": 1, "unit-jwinun": 2, "unit-kkuldanji": "unit-kkuldanji-r2_2",
+ "unit-mio": 4, "unit-momo": 2, "unit-noa": 1, "unit-rina": 2, "unit-sera": 1, "unit-somsatang": 4, "unit-sora": 3,
+ "enemy-bat": 3, "enemy-bigSlime": 4, "enemy-goblin": 3, "enemy-kingSlime": 4, "enemy-orc": 4,
+ "enemy-slime": 1, "enemy-slimelet": 2, "enemy-splitSlime": 2,
+ "bld-bunnySchool": 2, "bld-carrotBarn": 1, "bld-cloverShrine": 4, "bld-fence": 3, "bld-library": 2,
+ "bld-market": 3, "bld-townHall": 1, "bld-trainingYard": 3,
+ "item-acornHelm": 1, "item-carrotSword": 1, "item-cloverCharm": 4, "item-featherBoots": 2,
+ "item-goldenCarrot": 2, "item-honeyPotion": 4, "item-stickyJam": 2, "item-thornVest": 3,
+ "relic-gamblerCoin": 4, "relic-guardianBell": 4, "relic-leadDie": 4, "relic-merchantLedger": 4, "relic-starRibbon": 1,
+ "bg-title": 2, "bg-villagemap": 4, "bg-battlefield": 4
+}

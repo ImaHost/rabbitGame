@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FONT_FACES } from '../../config';
 import { registerArt } from '../../art';
+import { preloadWatercolor, registerWatercolor } from '../../art/watercolor';
 import { getMeta } from '../session';
 
 /** UI-only helper textures (prefixed uix_ so they never collide with the art package's ui_* keys). */
@@ -47,6 +48,12 @@ function uiTextures(scene: Phaser.Scene) {
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
 
+  preload() {
+    // v0.7 watercolor illustrations (missing files just fall back to the procedural art)
+    this.load.on('loaderror', (f: Phaser.Loader.File) => console.warn('art load failed', f.key));
+    preloadWatercolor(this);
+  }
+
   async create() {
     // Bundled fonts must be ready before the first Text is created (Phaser measures on creation).
     const fonts = (document as any).fonts as FontFaceSet | undefined;
@@ -58,6 +65,7 @@ export class BootScene extends Phaser.Scene {
         ]);
       } catch (err) { console.warn('font load failed', err); }
     }
+    registerWatercolor(this);
     registerArt(this);
     uiTextures(this);
     getMeta();

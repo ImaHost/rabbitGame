@@ -15,10 +15,14 @@ Phaser 4 + TypeScript + Vite. All player-facing text is Korean.
 ## Layout
 - `SPEC.md` — game rules and the v2 UI spec (read before changing behaviour)
 - `src/game/` — pure logic, no Phaser (`types.ts` is the contract; `constants.ts` holds balance knobs)
-- `src/art/` — every texture is drawn procedurally with Canvas 2D (`registerArt`)
+- `src/art/` — textures. v0.7: watercolor illustrations (`public/art/wc/*.webp`, listed in `src/art/wc-manifest.json`) are drawn into the existing texture keys by `src/art/watercolor.ts`; anything without one falls back to the procedural Canvas 2D art (`registerArt`)
 - `src/ui/` — Phaser scenes and HUD; `src/audio/` — procedural WebAudio SFX
 - `tools/` — balance bot/sim, font subsetting, e2e screenshot script
 - `NOTES-*.md` — decisions and known issues per area
+
+## Watercolor art pipeline (MiniMax image-01)
+- Jobs: `art-gen/jobs-watercolor/*.json` (prompt style string at the end of each). The generator `tools/minimax/gen.py` runs on the art PC via `MiniMax-그림생성기.bat` (watch mode, 4 variants per job). Never commit or read the API key file.
+- Pick one variant per asset in `art-gen/wc-picks.json`, then `python3 tools/wc_build.py <folder with wc-*.jpg>` → background removal (`tools/cutout.py`), downsizing, `public/art/wc/` + manifest.
 
 ## Working rules
 - Phaser 4 API reference for agents: `node_modules/phaser/skills/` (official skill docs shipped with Phaser 4) — read the relevant folder before using an unfamiliar API.

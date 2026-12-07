@@ -1,0 +1,265 @@
+{
+ "source": "MiniMax image-01, picked by hand; see art-gen/wc-picks.json",
+ "files": [
+  {
+   "kind": "bg",
+   "id": "battlefield",
+   "file": "bg-battlefield.webp"
+  },
+  {
+   "kind": "bg",
+   "id": "title",
+   "file": "bg-title.webp"
+  },
+  {
+   "kind": "bg",
+   "id": "village",
+   "file": "bg-village.webp"
+  },
+  {
+   "kind": "bld",
+   "id": "bunnySchool",
+   "file": "bld-bunnySchool.webp"
+  },
+  {
+   "kind": "bld",
+   "id": "carrotBarn",
+   "file": "bld-carrotBarn.webp"
+  },
+  {
+   "kind": "bld",
+   "id": "cloverShrine",
+   "file": "bld-cloverShrine.webp"
+  },
+  {
+   "kind": "bld",
+   "id": "fence",
+   "file": "bld-fence.webp"
+  },
+  {
+   "kind": "bld",
+   "id": "library",
+   "file": "bld-library.webp"
+  },
+  {
+   "kind": "bld",
+   "id": "market",
+   "file": "bld-market.webp"
+  },
+  {
+   "kind": "bld",
+   "id": "townHall",
+   "file": "bld-townHall.webp"
+  },
+  {
+   "kind": "bld",
+   "id": "trainingYard",
+   "file": "bld-trainingYard.webp"
+  },
+  {
+   "kind": "enemy",
+   "id": "bat",
+   "file": "enemy-bat.webp"
+  },
+  {
+   "kind": "enemy",
+   "id": "bigSlime",
+   "file": "enemy-bigSlime.webp"
+  },
+  {
+   "kind": "enemy",
+   "id": "goblin",
+   "file": "enemy-goblin.webp"
+  },
+  {
+   "kind": "enemy",
+   "id": "kingSlime",
+   "file": "enemy-kingSlime.webp"
+  },
+  {
+   "kind": "enemy",
+   "id": "orc",
+   "file": "enemy-orc.webp"
+  },
+  {
+   "kind": "enemy",
+   "id": "slime",
+   "file": "enemy-slime.webp"
+  },
+  {
+   "kind": "enemy",
+   "id": "slimelet",
+   "file": "enemy-slimelet.webp"
+  },
+  {
+   "kind": "enemy",
+   "id": "splitSlime",
+   "file": "enemy-splitSlime.webp"
+  },
+  {
+   "kind": "item",
+   "id": "acornHelm",
+   "file": "item-acornHelm.webp"
+  },
+  {
+   "kind": "item",
+   "id": "carrotSword",
+   "file": "item-carrotSword.webp"
+  },
+  {
+   "kind": "item",
+   "id": "cloverCharm",
+   "file": "item-cloverCharm.webp"
+  },
+  {
+   "kind": "item",
+   "id": "featherBoots",
+   "file": "item-featherBoots.webp"
+  },
+  {
+   "kind": "item",
+   "id": "goldenCarrot",
+   "file": "item-goldenCarrot.webp"
+  },
+  {
+   "kind": "item",
+   "id": "honeyPotion",
+   "file": "item-honeyPotion.webp"
+  },
+  {
+   "kind": "item",
+   "id": "stickyJam",
+   "file": "item-stickyJam.webp"
+  },
+  {
+   "kind": "item",
+   "id": "thornVest",
+   "file": "item-thornVest.webp"
+  },
+  {
+   "kind": "relic",
+   "id": "gamblerCoin",
+   "file": "relic-gamblerCoin.webp"
+  },
+  {
+   "kind": "relic",
+   "id": "guardianBell",
+   "file": "relic-guardianBell.webp"
+  },
+  {
+   "kind": "relic",
+   "id": "leadDie",
+   "file": "relic-leadDie.webp"
+  },
+  {
+   "kind": "relic",
+   "id": "merchantLedger",
+   "file": "relic-merchantLedger.webp"
+  },
+  {
+   "kind": "relic",
+   "id": "starRibbon",
+   "file": "relic-starRibbon.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "akane",
+   "file": "unit-akane.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "astra",
+   "file": "unit-astra.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "bangul",
+   "file": "unit-bangul.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "bawi",
+   "file": "unit-bawi.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "chrono",
+   "file": "unit-chrono.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "dalbit",
+   "file": "unit-dalbit.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "dalqueen",
+   "file": "unit-dalqueen.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "gamja",
+   "file": "unit-gamja.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "haneul",
+   "file": "unit-haneul.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "haru",
+   "file": "unit-haru.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "hodu",
+   "file": "unit-hodu.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "jwinun",
+   "file": "unit-jwinun.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "kkuldanji",
+   "file": "unit-kkuldanji.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "mio",
+   "file": "unit-mio.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "momo",
+   "file": "unit-momo.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "noa",
+   "file": "unit-noa.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "rina",
+   "file": "unit-rina.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "sera",
+   "file": "unit-sera.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "somsatang",
+   "file": "unit-somsatang.webp"
+  },
+  {
+   "kind": "unit",
+   "id": "sora",
+   "file": "unit-sora.webp"
+  }
+ ]
+}

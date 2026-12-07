@@ -5,3 +5,10 @@ reports/*
 !reports/balance.md
 .DS_Store
 out/
+# MiniMax generator: never commit keys or the local uv binaries / raw outputs
+tools/minimax/claude_desktop_config.json
+tools/minimax/api_key.txt
+tools/uv/
+art-gen/minimax/
+art-gen/jobs/
+__pycache__/
