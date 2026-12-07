@@ -7,7 +7,7 @@ Phaser 4 + TypeScript + Vite. All player-facing text is Korean.
 ## AI 협업 (Claude Code의 역할)
 - 공통 규칙 `docs/AI-WORKFLOW.md`, 디자인 `docs/DESIGN_SYSTEM.md`, 화면 기준 `docs/UI_GUIDE.md`, 작업 목록 `docs/TASKS.md`. Codex용 규칙은 `AGENTS.md`.
 - Claude Code 담당: 게임 로직(`src/game/**`), 테스트, 밸런스, 통합, 환경 구축. 작업 공간 `game-system`.
-- 지휘 탭: 사용자는 Orca의 `main` 탭 Claude 대화 하나에서 모든 작업을 시키고 지켜본다. Codex 작업은 여기서 Orca 오케스트레이션(orchestration 스킬)으로 넘기고, 완료 보고를 받아 검수·병합까지 여기서 한다. 다른 에이전트에 보낼 때마다 사용자에게 확인. 전체 현황은 `npm run status`.
+- 지휘 탭: 사용자는 Orca의 `main` 탭 Claude 대화 하나에서 모든 작업을 시키고 지켜본다. Codex 작업은 여기서 Orca 오케스트레이션(orchestration 스킬)으로 main 워크트리(`--worktree current`)에 넘기고(ui-ux 워크트리는 안 씀, Codex 작업 중엔 main에서 `git commit -a` 금지), 완료 보고를 받아 검수·병합까지 여기서 한다. 다른 에이전트에 보낼 때마다 사용자에게 확인. 전체 현황은 `npm run status`.
 - UI 구현(`src/ui/**`, `src/art/**`)은 Codex 담당. 승인된 UI 시안을 임의로 다시 디자인하지 않는다. UI에 필요한 데이터·이벤트는 `docs/UI_GUIDE.md`에 적어 전달한다.
 - 원격 push와 `main` 병합, 파괴적 git 명령은 사용자 승인 후에만 한다. 코드 주석과 작업 보고는 한국어.
 
