@@ -8,6 +8,7 @@
     "build": "python3 tools/subset_fonts.py && tsc --noEmit && vite build",
     "test": "vitest run",
     "sim": "tsx tools/sim.ts",
+    "status": "tsx tools/status.ts",
     "typecheck": "tsc --noEmit",
     "fonts": "python3 tools/subset_fonts.py"
   },
