@@ -130,15 +130,15 @@ export class MetaScene extends Phaser.Scene {
     fx(this.add.image(46, 52, ART.deco.rabbit).setDisplaySize(62, 62).setAngle(-8));
     fx(text(this, 86, 36, '토끼 마을', 36, TXT.honey, { serif: true, stroke: INK_STROKE, strokeThickness: 7 }).setOrigin(0, 0.5));
     // progress: 마을 발전도 n/total
-    fx(text(this, 88, 80, '마을 발전도', 15, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 3 }).setOrigin(0, 0.5));
-    fx(this.add.rectangle(180, 80, 170, 14, 0x3a2214, 0.9).setOrigin(0, 0.5).setStrokeStyle(2, 0x4a2c1a, 1));
-    this.progFill = fx(this.add.rectangle(181, 80, 168, 10, COL.leaf, 1).setOrigin(0, 0.5)) as Phaser.GameObjects.Rectangle;
-    this.progText = fx(text(this, 360, 80, '', 17, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }).setOrigin(0, 0.5)) as Phaser.GameObjects.Text;
+    fx(text(this, 88, 80, '마을 발전도', 24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 3 }).setOrigin(0, 0.5));
+    fx(this.add.rectangle(212, 80, 170, 14, 0x3a2214, 0.9).setOrigin(0, 0.5).setStrokeStyle(2, 0x4a2c1a, 1));
+    this.progFill = fx(this.add.rectangle(213, 80, 168, 10, COL.leaf, 1).setOrigin(0, 0.5)) as Phaser.GameObjects.Rectangle;
+    this.progText = fx(text(this, 392, 80, '', 24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }).setOrigin(0, 0.5)) as Phaser.GameObjects.Text;
     // clover purse
     const p = panel(this, 470, 26, 228, 54); fx(p);
     fx(this.add.image(SHARD_ICON.x, SHARD_ICON.y + 3, ART.icon.shard).setDisplaySize(40, 40));
     this.shardText = fx(text(this, 540, 53, '', 28, TXT.good, { bold: true }).setOrigin(0, 0.5)) as Phaser.GameObjects.Text;
-    fx(text(this, 690, 53, '클로버', 14, TXT.dim, { bold: true }).setOrigin(1, 0.5));
+    fx(text(this, 690, 53, '클로버', 24, TXT.dim, { bold: true }).setOrigin(1, 0.5));
     this.shown = getMeta().shards;
   }
 
@@ -199,7 +199,7 @@ export class MetaScene extends Phaser.Scene {
     // name plate: name + one pip per level (or a padlock while the town hall is missing)
     v.plate.removeAll(true);
     const hallMissing = v.def.id !== 'townHall' && !meta.owned.includes('unseal');
-    const name = this.add.text(0, 0, v.def.name, style(17, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 3 })).setOrigin(0, 0.5);
+    const name = this.add.text(0, 0, v.def.name, style(24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 3 })).setOrigin(0, 0.5);
     const pipW = max * 13;
     const lead = hallMissing ? 22 : 0;
     const w = lead + name.width + 12 + pipW + 22;
@@ -221,7 +221,7 @@ export class MetaScene extends Phaser.Scene {
     if (this.hint) return;
     const p = VILLAGE_PLOTS.townHall;
     const c = this.add.container(p.x, p.y - 250 * p.s).setDepth(400);
-    const t = this.add.text(0, -2, '마을 회관부터 지어 보세요!', style(19, TXT.main, { bold: true }));
+    const t = this.add.text(0, -2, '마을 회관부터 지어 보세요!', style(24, TXT.main, { bold: true }));
     t.setOrigin(0.5);
     const bw = t.width + 36;
     c.add(slice(this, 0, 0, bw, 48, 'panel'));
@@ -302,8 +302,8 @@ export class MetaScene extends Phaser.Scene {
     const nm = s.add.text(226, T + 52, def.name, style(36, TXT.main, { serif: true })).setOrigin(0, 0.5);
     body.add(nm);
     const chipTxt = lv >= max ? ` 최고 Lv.${max} ` : ` Lv.${lv} / ${max} `;
-    body.add(s.add.text(nm.x + nm.width + 12, T + 54, chipTxt, style(17, '#ffffff', { bold: true, backgroundColor: lv >= max ? '#c2600e' : '#6e8a3e', stroke: INK_STROKE, strokeThickness: 2 })).setOrigin(0, 0.5));
-    body.add(s.add.text(228, T + 84, def.desc, style(16, TXT.dim, { bold: true, wordWrap: { width: 446, useAdvancedWrap: true }, lineSpacing: 3 })));
+    body.add(s.add.text(nm.x + nm.width + 12, T + 54, chipTxt, style(24, '#ffffff', { bold: true, backgroundColor: lv >= max ? '#c2600e' : '#6e8a3e', stroke: INK_STROKE, strokeThickness: 2 })).setOrigin(0, 0.5));
+    body.add(s.add.text(228, T + 84, def.desc, style(24, TXT.dim, { bold: true, wordWrap: { width: 446, useAdvancedWrap: true }, lineSpacing: 3 })));
     // level pips (bigger, under the description)
     for (let i = 0; i < max; i++) {
       const on = i < lv;
@@ -352,22 +352,22 @@ export class MetaScene extends Phaser.Scene {
         if (!owned && !isNext) im.setAlpha(0.6);
         row.add(im);
       }
-      row.add(s.add.text(108, -rhh / 2 + 6, `Lv.${i + 1}`, style(13, owned ? TXT.good : TXT.dim, { bold: true })));
-      row.add(s.add.text(150, -rhh / 2 + 4, u.name, style(19, owned ? TXT.main : isNext ? TXT.main : TXT.dim, { bold: true })));
-      row.add(s.add.text(108, rhh / 2 - 6, u.desc, style(15, owned ? TXT.dim : isNext ? TXT.gold : TXT.faint, { bold: true, wordWrap: { width: 410, useAdvancedWrap: true } })).setOrigin(0, 1));
+      row.add(s.add.text(108, -rhh / 2 + 6, `Lv.${i + 1}`, style(24, owned ? TXT.good : TXT.dim, { bold: true })));
+      row.add(s.add.text(162, -rhh / 2 + 4, u.name, style(24, owned ? TXT.main : isNext ? TXT.main : TXT.dim, { bold: true })));
+      row.add(s.add.text(108, rhh / 2 - 6, u.desc, style(24, owned ? TXT.dim : isNext ? TXT.gold : TXT.faint, { bold: true, wordWrap: { width: 410, useAdvancedWrap: true } })).setOrigin(0, 1));
       // right: state
       const rx = GAME_W - 44;
       if (owned) {
         row.add(s.add.image(rx - 52, 0, ART.icon.star).setDisplaySize(30, 30));
-        row.add(s.add.text(rx, 0, '완료', style(19, TXT.good, { bold: true })).setOrigin(1, 0.5));
+        row.add(s.add.text(rx, 0, '완료', style(24, TXT.good, { bold: true })).setOrigin(1, 0.5));
       } else if (br.kind === 'hall' || br.kind === 'prev') {
         row.add(s.add.image(rx - 14, -12, ART.icon.lock).setDisplaySize(24, 24).setAlpha(0.8));
-        row.add(s.add.text(rx, 14, br.text, style(13, TXT.faint, { bold: true })).setOrigin(1, 0.5));
-        this.costTag(row, rx - 40, -12, u.cost, TXT.faint, 0.55, 17);
+        row.add(s.add.text(rx, 14, br.text, style(24, TXT.faint, { bold: true })).setOrigin(1, 0.5));
+        this.costTag(row, rx - 40, -12, u.cost, TXT.faint, 0.55, 24);
       } else {
         const ok = br.kind === null;
         this.costTag(row, rx, -6, u.cost, ok ? TXT.gold : TXT.bad, 1, 24);
-        row.add(s.add.text(rx, 20, ok ? '지을 수 있어요' : br.text, style(13, ok ? TXT.good : TXT.bad, { bold: true })).setOrigin(1, 0.5));
+        row.add(s.add.text(rx, 20, ok ? '지을 수 있어요' : br.text, style(24, ok ? TXT.good : TXT.bad, { bold: true })).setOrigin(1, 0.5));
       }
       if (popLevel && i === lv - 1) {
         row.setScale(1.04); s.tweens.add({ targets: row, scale: 1, duration: 360, ease: 'Back.out' });
@@ -378,7 +378,7 @@ export class MetaScene extends Phaser.Scene {
 
     // big build button
     const by = 1206;
-    const note = s.add.text(GAME_W / 2, by - 54, '지은 건물의 효과는 다음 게임부터 적용돼요', style(14, TXT.dim, { bold: true })).setOrigin(0.5);
+    const note = s.add.text(GAME_W / 2, by - 54, '지은 건물의 효과는 다음 게임부터 적용돼요', style(24, TXT.dim, { bold: true })).setOrigin(0.5);
     body.add(note);
     if (!next) {
       const done = new Button(s, GAME_W / 2, by, 460, 76, '최고 레벨 달성!', { skin: 'arcane', fontSize: 27, serif: true, icon: ART.icon.star, iconSize: 36, onClick: () => this.celebrate(id) });
@@ -388,13 +388,13 @@ export class MetaScene extends Phaser.Scene {
     const nu = UPGRADE_BY_ID[next];
     const br = blockReason(meta, next);
     if (br.kind === 'hall') {
-      body.add(new Button(s, GAME_W / 2, by, 460, 76, '마을 회관 먼저 짓기', { skin: 'dark', fontSize: 25, icon: ART.building('townHall', 0), iconSize: 52, sub: '다른 건물은 마을 회관이 있어야 지을 수 있어요', subSize: 13, onClick: () => this.openPanel('townHall') }));
+      body.add(new Button(s, GAME_W / 2, by, 570, 76, '마을 회관 먼저 짓기', { skin: 'dark', fontSize: 25, icon: ART.building('townHall', 0), iconSize: 52, sub: '다른 건물은 마을 회관이 있어야 지을 수 있어요', subSize: 24, onClick: () => this.openPanel('townHall') }));
       return;
     }
     const verb = lv === 0 ? '건설하기' : `Lv.${lv + 1} 업그레이드`;
     const btn = new Button(s, GAME_W / 2, by, 460, 80, verb, {
       skin: 'gold', fontSize: 28, serif: true, icon: ART.icon2.hammer, iconSize: 40,
-      sub: br.kind === null ? `클로버 ${nu.cost}개 사용` : br.kind === 'shards' ? `클로버가 부족해요 (${meta.shards}/${nu.cost})` : br.text, subSize: 15,
+      sub: br.kind === null ? `클로버 ${nu.cost}개 사용` : br.kind === 'shards' ? `클로버가 부족해요 (${meta.shards}/${nu.cost})` : br.text, subSize: 24,
       onClick: () => this.buy(id, next),
     });
     btn.setEnabled(br.kind === null);
@@ -539,7 +539,7 @@ export class MetaScene extends Phaser.Scene {
     const title = text(s, GAME_W / 2, 300, '새 토끼 친구 합류!', 48, TXT.honey, { serif: true, stroke: INK_STROKE, strokeThickness: 9 }).setScale(0.3);
     root.add(title);
     s.tweens.add({ targets: title, scale: 1, duration: 420, ease: 'Back.out' });
-    root.add(text(s, GAME_W / 2, 362, '이제 상점에 나오기 시작해요', 21, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }));
+    root.add(text(s, GAME_W / 2, 362, '이제 상점에 나오기 시작해요', 24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 }));
     const n = ids.length, gap = 300;
     ids.forEach((id, i) => {
       const def = UNIT_BY_ID[id];
@@ -555,8 +555,8 @@ export class MetaScene extends Phaser.Scene {
       front.add(s.add.text(0, (187 - 110) * k, def?.name ?? id, style(30, TXT.main, { serif: true })).setOrigin(0.5));
       const syn = def ? synergyOfRole(def.role) : undefined;
       const info = def ? `${def.job} · ${RARITY_LABEL[r]}` : '';
-      front.add(s.add.text(0, 196, info, style(20, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 })).setOrigin(0.5));
-      if (def) front.add(s.add.text(0, 228, `${ROLE_LABEL[def.role]}${syn ? ` · ${syn.name} 시너지` : ''}`, style(17, deepen(syn?.color ?? 0xffffff, 0) , { bold: true, stroke: INK_STROKE, strokeThickness: 4 })).setOrigin(0.5));
+      front.add(s.add.text(0, 196, info, style(24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 })).setOrigin(0.5));
+      if (def) front.add(s.add.text(0, 228, `${ROLE_LABEL[def.role]}${syn ? ` · ${syn.name} 시너지` : ''}`, style(24, deepen(syn?.color ?? 0xffffff, 0) , { bold: true, stroke: INK_STROKE, strokeThickness: 4 })).setOrigin(0.5));
       const back = s.add.container(0, 0);
       back.add(slice(s, 0, 0, 168 * k, 220 * k, 'panel'));
       back.add(s.add.image(0, -10, ART.deco.clover).setDisplaySize(120, 120));

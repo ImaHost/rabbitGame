@@ -50,11 +50,11 @@ export class ResultScene extends Phaser.Scene {
       ['보유 클로버', `${meta.shards}`, TXT.gold],
     ];
     rows.forEach(([k, v, c], i) => {
-      const y = 438 + i * 72;
-      text(this, 120, y, k, 23, TXT.dim, { bold: true }).setOrigin(0, 0.5);
+      const y = 438 + i * 64;
+      text(this, 120, y, k, 24, TXT.dim, { bold: true }).setOrigin(0, 0.5);
       const vt = text(this, 600, y, v, 30, c, { bold: true }).setOrigin(1, 0.5);
       if (i === 2 || i === 3) this.add.image(600 - vt.width - 22, y, ART.icon.shard).setDisplaySize(30, 30);
-      if (i < rows.length - 1) this.add.rectangle(120, y + 36, 480, 2, COL.line, 0.35).setOrigin(0, 0.5);
+      if (i < rows.length - 1) this.add.rectangle(120, y + 32, 480, 2, COL.line, 0.35).setOrigin(0, 0.5);
     });
     const relicIds = data?.relics ?? [];
     if (relicIds.length) {
@@ -63,9 +63,9 @@ export class ResultScene extends Phaser.Scene {
         const img = this.add.image(x, 724, ART.relic(id)).setDisplaySize(48, 48).setInteractive();
         img.on('pointerup', () => tip.setText(`${RELIC_BY_ID[id]?.name ?? id} — ${RELIC_BY_ID[id]?.desc ?? ''}`));
       });
-    } else text(this, cx, 726, '획득한 유물 없음', 17, TXT.dim, { bold: true });
-    const tip = text(this, cx, 690, '', 15, TXT.dim, { bold: true });
-    text(this, cx, 758, `플레이 ${meta.stats.runs}회 · 승리 ${meta.stats.wins}회 · 최고 웨이브 ${meta.stats.bestWave}`, 17, TXT.dim, { bold: true });
+    } else text(this, cx, 726, '획득한 유물 없음', 24, TXT.dim, { bold: true });
+    const tip = text(this, cx, 698, '', 24, TXT.dim, { bold: true, align: 'center', wordWrap: { width: 520, useAdvancedWrap: true } }).setOrigin(0.5, 1);
+    text(this, cx, 771, `플레이 ${meta.stats.runs}회 · 승리 ${meta.stats.wins}회 · 최고 웨이브 ${meta.stats.bestWave}`, 24, TXT.dim, { bold: true });
 
     // final squad
     const units = (data?.units ?? []).slice(0, 8);

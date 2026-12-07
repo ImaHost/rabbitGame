@@ -72,11 +72,11 @@ export class InfoPanel {
     for (let i = 0; i < u.star; i++) {
       root.add(s.add.image(name.x + name.width + 20 + i * 28, pby + 14, ART.icon.star).setDisplaySize(28, 28).setTint(u.star === 3 ? 0xfff0a0 : 0xffffff));
     }
-    const chip = s.add.text(hx, pby + 58, ` ${RARITY_LABEL[def.rarity]} `, style(17, '#ffffff', { bold: true, backgroundColor: deepen(RARITY_COLOR[def.rarity], 0.2), stroke: INK_STROKE, strokeThickness: 2 }));
-    const role = s.add.text(hx + chip.width + 10, pby + 58, `${ROLE_LABEL[def.role]}${synergyOfRole(def.role) ? ` [${synergyOfRole(def.role)!.name}]` : ''} · ${def.damageType === 'magic' ? '마법' : '물리'}${def.canHitAir ? ' · 대공' : ''}`, style(17, TXT.dim, { bold: true }));
+    const chip = s.add.text(hx, pby + 58, ` ${RARITY_LABEL[def.rarity]} `, style(20, '#ffffff', { bold: true, backgroundColor: deepen(RARITY_COLOR[def.rarity], 0.2), stroke: INK_STROKE, strokeThickness: 2 }));
+    const role = s.add.text(hx + chip.width + 10, pby + 58, `${ROLE_LABEL[def.role]}${synergyOfRole(def.role) ? ` [${synergyOfRole(def.role)!.name}]` : ''} · ${def.damageType === 'magic' ? '마법' : '물리'}${def.canHitAir ? ' · 대공' : ''}`, style(20, TXT.dim, { bold: true }));
     root.add([chip, role]);
-    this.hpText = s.add.text(hx, pby + 98, '', style(19, TXT.good, { bold: true }));
-    this.manaText = s.add.text(hx, pby + 128, '', style(19, TXT.info, { bold: true }));
+    this.hpText = s.add.text(hx, pby + 98, '', style(20, TXT.good, { bold: true }));
+    this.manaText = s.add.text(hx, pby + 128, '', style(20, TXT.info, { bold: true }));
     root.add([this.hpText, this.manaText]);
 
     // stats grid (atk/hp already include items; interval and block add the item bonuses here)
@@ -94,7 +94,7 @@ export class InfoPanel {
     stats.forEach(([k, v], i) => {
       const cx = px + 26 + i * (cw + 10);
       root.add(panel(s, cx, gy, cw, 66, 'inset'));
-      root.add(s.add.text(cx + cw / 2, gy + 19, k, style(15, TXT.dim, { bold: true })).setOrigin(0.5));
+      root.add(s.add.text(cx + cw / 2, gy + 19, k, style(20, TXT.dim, { bold: true })).setOrigin(0.5));
       root.add(s.add.text(cx + cw / 2, gy + 45, v, style(22, TXT.main, { bold: true })).setOrigin(0.5));
     });
 
@@ -106,14 +106,14 @@ export class InfoPanel {
       const it = items[i];
       root.add(panel(s, ix, iy, iw, 66, 'inset'));
       if (!it) {
-        root.add(s.add.text(ix + iw / 2, iy + 33, i === items.length ? '아이템 빈 칸\n가방에서 끌어와 장착' : '빈 칸', style(13, TXT.faint, { bold: true, align: 'center' })).setOrigin(0.5));
+        root.add(s.add.text(ix + iw / 2, iy + 33, i === items.length ? '아이템 빈 칸\n가방에서 끌어와 장착' : '빈 칸', style(20, TXT.faint, { bold: true, align: 'center' })).setOrigin(0.5));
         continue;
       }
       const idef = ITEM_BY_ID[it.defId];
       root.add(s.add.circle(ix + 33, iy + 33, 25, ITEM_TIER_COL[idef?.tier ?? 1], 0.25).setStrokeStyle(2, ITEM_TIER_COL[idef?.tier ?? 1], 0.9));
       root.add(s.add.image(ix + 33, iy + 32, ART.item(it.defId)).setDisplaySize(48, 48));
-      root.add(s.add.text(ix + 64, iy + 20, idef?.name ?? it.defId, style(16, TXT.main, { bold: true })).setOrigin(0, 0.5));
-      root.add(s.add.text(ix + 64, iy + 45, itemStatText(idef, '\n', true), style(12, TXT.good, { bold: true, lineSpacing: -2 })).setOrigin(0, 0.5));
+      root.add(s.add.text(ix + 64, iy + 12, idef?.name ?? it.defId, style(20, TXT.main, { bold: true })).setOrigin(0, 0.5));
+      root.add(s.add.text(ix + 64, iy + 43, itemStatText(idef, '\n', true), style(20, TXT.good, { bold: true, lineSpacing: -3 })).setOrigin(0, 0.5));
     }
 
     // skill
@@ -121,16 +121,16 @@ export class InfoPanel {
     root.add(panel(s, px + 26, sy, pw - 52, 196, 'inset'));
     const sk = def.skill;
     root.add(s.add.text(px + 44, sy + 14, `스킬 · ${sk.name}`, style(23, TXT.gold, { serif: true })));
-    root.add(s.add.text(px + pw - 44, sy + 18, `마나 ${def.maxMana}`, style(16, TXT.info, { bold: true })).setOrigin(1, 0));
+    root.add(s.add.text(px + pw - 44, sy + 18, `마나 ${def.maxMana}`, style(20, TXT.info, { bold: true })).setOrigin(1, 0));
     const vals = sk.values.map((v, i) => (i === u.star - 1 ? `[${v}]` : `${v}`)).join(' / ');
-    root.add(s.add.text(px + 44, sy + 54, sk.desc, style(19, TXT.main, { wordWrap: { width: pw - 88, useAdvancedWrap: true } })));
-    root.add(s.add.text(px + 44, sy + 112, `수치 (★1/★2/★3): ${vals}`, style(16, TXT.dim)));
+    root.add(s.add.text(px + 44, sy + 54, sk.desc, style(20, TXT.main, { wordWrap: { width: pw - 88, useAdvancedWrap: true } })));
+    root.add(s.add.text(px + 44, sy + 112, `수치 (★1/★2/★3): ${vals}`, style(20, TXT.dim)));
     const s3 = u.star === 3;
-    root.add(s.add.text(px + 44, sy + 142, `★★★ 추가 효과: ${sk.star3Desc}`, style(17, s3 ? TXT.gold : TXT.dim, { bold: s3, wordWrap: { width: pw - 88, useAdvancedWrap: true } })));
+    root.add(s.add.text(px + 44, sy + 142, `★★★ 추가 효과: ${sk.star3Desc}`, style(20, s3 ? TXT.gold : TXT.dim, { bold: s3, wordWrap: { width: pw - 88, useAdvancedWrap: true } })));
 
     // flavor
     root.add(rule(s, W / 2, sy + 216, 360, 0.5));
-    root.add(s.add.text(W / 2, sy + 240, `“${def.flavor}”`, style(17, TXT.dim, { serif: true })).setOrigin(0.5));
+    root.add(s.add.text(W / 2, sy + 240, `“${def.flavor}”`, style(20, TXT.dim, { serif: true })).setOrigin(0.5));
 
     // buttons
     const by = py + ph - 58;
@@ -138,7 +138,7 @@ export class InfoPanel {
     const refund = sellRefund(u);
     this.sellBtn = new Button(s, W / 2 - 140, by, 252, 66, `판매  +${refund}골드`, {
       skin: 'dark', textColor: '#ffd6da', fontSize: 23, onClick: () => this.onSell(u.uid),
-      sub: prep ? undefined : '준비 단계에서만 가능', subSize: 15, subColor: '#ecd8b8',
+      sub: prep ? undefined : '준비 단계에서만 가능', subSize: 20, subColor: '#ecd8b8',
     });
     this.sellBtn.setEnabled(prep);
     const close = new Button(s, W / 2 + 140, by, 252, 66, '닫기', { skin: 'dark', fontSize: 23, onClick: () => this.close() });
@@ -196,7 +196,7 @@ export class RelicOverlay {
       const crest2 = s.add.image(-226, 0, ART.fx2.glow).setTint(COL.goldLight).setDisplaySize(150, 150).setAlpha(0.5);
       const bt = s.add.zone(0, 0, 1, 1);
       const nm = s.add.text(-152, -30, r?.name ?? id, style(30, TXT.main, { serif: true })).setOrigin(0, 0.5);
-      const ds = s.add.text(-152, 20, r?.desc ?? '', style(19, TXT.dim, { bold: true, wordWrap: { width: 440, useAdvancedWrap: true } })).setOrigin(0, 0.5);
+      const ds = s.add.text(-152, 20, r?.desc ?? '', style(20, TXT.dim, { bold: true, wordWrap: { width: 440, useAdvancedWrap: true } })).setOrigin(0, 0.5);
       card.add([bg, crest2, crest, bt, nm, ds, hit]);
       hit.setInteractive({ useHandCursor: true });
       hit.on('pointerdown', () => card.setScale(0.97));
@@ -237,14 +237,14 @@ export class OddsPopup {
     const hit = s.add.zone(x, y, w, h).setOrigin(0).setInteractive();
     hit.on('pointerup', () => this.close());
     root.add([blocker, bg, hit]);
-    root.add(s.add.text(x + 22, y + 18, `상점 Lv.${st.shop.level} 등장 확률`, style(19, TXT.gold, { serif: true })));
+    root.add(s.add.text(x + 22, y + 18, `상점 Lv.${st.shop.level} 등장 확률`, style(20, TXT.gold, { serif: true })));
     RARITIES.forEach((r, i) => {
       const ry = y + 68 + i * 33;
       const pct = st.shop.odds[r] ?? 0;
-      root.add(s.add.text(x + 22, ry, RARITY_LABEL[r], style(16, deepen(RARITY_COLOR[r], 0.35), { bold: true })).setOrigin(0, 0.5));
+      root.add(s.add.text(x + 22, ry, RARITY_LABEL[r], style(20, deepen(RARITY_COLOR[r], 0.35), { bold: true })).setOrigin(0, 0.5));
       root.add(s.add.rectangle(x + 112, ry, 150, 10, 0xe2c896, 1).setOrigin(0, 0.5).setStrokeStyle(1.5, COL.line, 1));
       if (pct > 0) root.add(s.add.rectangle(x + 112, ry, Math.max(3, 150 * pct / 100), 10, RARITY_COLOR[r], 1).setOrigin(0, 0.5));
-      root.add(s.add.text(x + w - 20, ry, `${pct}%`, style(16, pct > 0 ? TXT.main : TXT.faint, { bold: true })).setOrigin(1, 0.5));
+      root.add(s.add.text(x + w - 20, ry, `${pct}%`, style(20, pct > 0 ? TXT.main : TXT.faint, { bold: true })).setOrigin(1, 0.5));
     });
     root.setAlpha(0);
     s.tweens.add({ targets: root, alpha: 1, duration: 100 });
@@ -278,7 +278,7 @@ export class ComboGuide {
     root.add(rule(s, W / 2, py + 92, 300, 0.9));
     root.add(text(s, W / 2, py + 134,
       '주사위를 굴리면 나온 눈의 합만큼 골드를 받아요.\n눈이 아래 조합(족보)을 이루면 보너스 골드를 더 받아요!',
-      18, TXT.main, { bold: true, align: 'center', lineSpacing: 6 }));
+      20, TXT.main, { bold: true, align: 'center', lineSpacing: 6 }));
 
     const order: ('pair' | 'straight' | 'triple')[] = ['pair', 'straight', 'triple'];
     order.forEach((k, i) => {
@@ -289,8 +289,8 @@ export class ComboGuide {
       const bar = s.add.rectangle(rx + 6, ry + 10, 4, rh - 20, col.n, 1).setOrigin(0);
       root.add(bar);
       root.add(s.add.text(rx + 26, ry + 16, info.label, style(32, col.d, { serif: true })));
-      root.add(s.add.text(rx + 26, ry + 60, info.rule, style(19, TXT.main, { bold: true })));
-      root.add(s.add.text(rx + 26, ry + 92, info.reward, style(17, TXT.gold, { bold: true, wordWrap: { width: 350, useAdvancedWrap: true } })));
+      root.add(s.add.text(rx + 26, ry + 60, info.rule, style(20, TXT.main, { bold: true })));
+      root.add(s.add.text(rx + 26, ry + 92, info.reward, style(20, TXT.gold, { bold: true, wordWrap: { width: 350, useAdvancedWrap: true } })));
       // example drawn with die textures, glowing like the combo dice in the tray
       const faces = info.example.split('·').map(v => parseInt(v.trim(), 10)).filter(n => n >= 1 && n <= 6);
       const combo = comboIdx(faces, k);
@@ -301,13 +301,13 @@ export class ComboGuide {
         if (combo.includes(j)) root.add(s.add.image(dx, dy, ART.fx2.glow).setTint(col.n).setDisplaySize(dsz * 1.7, dsz * 1.7).setAlpha(0.7));
         root.add(s.add.image(dx, dy, ART.die(f)).setDisplaySize(dsz, dsz));
       });
-      root.add(s.add.text(dx0 - dsz / 2 + (faces.length * dsz + (faces.length - 1) * gap) / 2, ry + 102, '예시', style(14, TXT.dim, { bold: true })).setOrigin(0.5));
+      root.add(s.add.text(dx0 - dsz / 2 + (faces.length * dsz + (faces.length - 1) * gap) / 2, ry + 102, '예시', style(20, TXT.dim, { bold: true })).setOrigin(0.5));
     });
 
     const fy = py + 650;
-    root.add(text(s, W / 2, fy, '여러 족보가 겹치면 가장 높은 것 하나만 (트리플 > 스트레이트 > 페어)', 15, TXT.dim, { bold: true }));
-    root.add(text(s, W / 2, fy + 26, '주사위를 눌러 무료로 다시 굴릴 수 있어요 — 수입이 오를 때만 바뀝니다', 15, TXT.dim, { bold: true }));
-    root.add(text(s, W / 2, fy + 52, '업그레이드와 유물로 보너스가 커지기도 해요', 15, TXT.dim, { bold: true }));
+    root.add(text(s, W / 2, fy, '여러 족보가 겹치면 가장 높은 것 하나만 (트리플 > 스트레이트 > 페어)', 20, TXT.dim, { bold: true }));
+    root.add(text(s, W / 2, fy + 26, '주사위를 눌러 무료로 다시 굴릴 수 있어요 — 수입이 오를 때만 바뀝니다', 20, TXT.dim, { bold: true }));
+    root.add(text(s, W / 2, fy + 52, '업그레이드와 유물로 보너스가 커지기도 해요', 20, TXT.dim, { bold: true }));
     root.add(new Button(s, W / 2, py + ph - 52, 260, 62, '확인', { skin: 'gold', fontSize: 25, onClick: () => this.close() }));
 
     root.setAlpha(0);

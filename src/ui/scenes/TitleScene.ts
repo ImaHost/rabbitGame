@@ -46,7 +46,7 @@ export class TitleScene extends Phaser.Scene {
     orn(cx - big.width / 2 - 52, ART.deco.carrot, -24);
     orn(cx + big.width / 2 + 52, ART.deco.clover, 18);
     this.add.image(cx, 404, ART.ui.banner).setDisplaySize(470, 100);
-    text(this, cx, 406, GAME_SUBTITLE, 22, '#4a2e1c', { bold: true });
+    text(this, cx, 406, GAME_SUBTITLE, 24, '#4a2e1c', { bold: true });
 
     // a parade of the cast
     const cast = UNITS.slice(0, 10);
@@ -67,7 +67,7 @@ export class TitleScene extends Phaser.Scene {
       });
       this.diffButtons.push(b);
     });
-    this.diffDescText = text(this, cx, 858, '', 19, TXT.dim, { bold: true });
+    this.diffDescText = text(this, cx, 858, '', 24, TXT.dim, { bold: true });
     this.refreshDiff();
 
     // main buttons
@@ -75,19 +75,19 @@ export class TitleScene extends Phaser.Scene {
       skin: 'gold', fontSize: 36, serif: true, onClick: () => this.scene.start('Game', { difficulty: session.difficulty }),
     });
     new Button(this, cx, 1080, 430, 76, '토끼 마을 꾸미기', {
-      skin: 'arcane', fontSize: 27, icon: ART.icon.shard, iconSize: 36, sub: `클로버 ${meta.shards}개 보유 · 건물 업그레이드`, subSize: 16,
+      skin: 'arcane', fontSize: 27, icon: ART.icon.shard, iconSize: 36, sub: `클로버 ${meta.shards}개 보유 · 건물 업그레이드`, subSize: 24,
       onClick: () => this.scene.start('Meta'),
     });
 
     // stats
     const s = meta.stats;
     const clears = meta.clears.length ? ` · 클리어 ${meta.clears.map(c => DIFF_LABEL[c.difficulty]).filter((v, i, a) => a.indexOf(v) === i).join('/')}` : '';
-    text(this, cx, 1166, `플레이 ${s.runs}회 · 승리 ${s.wins}회 · 최고 웨이브 ${s.bestWave}${clears}`, 19, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 });
+    text(this, cx, 1166, `플레이 ${s.runs}회 · 승리 ${s.wins}회 · 최고 웨이브 ${s.bestWave}${clears}`, 24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 });
 
     // font credits
     // credits (CC BY 3.0 requires visible attribution for the game-icons.net icons)
     rule(this, cx, 1214, 280, 0.6);
-    text(this, cx, 1244, '폰트: Pretendard · 배민 주아체 (OFL) · 아이콘: game-icons.net (CC BY 3.0)', 14, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 3 });
+    text(this, cx, 1244, '폰트: Pretendard · 배민 주아체 (OFL)\n아이콘: game-icons.net (CC BY 3.0)', 24, TXT.cream, { bold: true, align: 'center', stroke: INK_STROKE, strokeThickness: 3 });
   }
 
   private refreshDiff() {

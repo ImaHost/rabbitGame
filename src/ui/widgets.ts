@@ -175,7 +175,7 @@ export class Toaster {
 
   show(msg: string, color: string = TXT.main, holdMs = 1500) {
     const s = this.scene;
-    const t = s.add.text(0, -2, msg, style(22, bright(color), { bold: true, align: 'center', lineSpacing: 4, stroke: '#4a2c1a', strokeThickness: 3, wordWrap: { width: 560, useAdvancedWrap: true } })).setOrigin(0.5);
+    const t = s.add.text(0, -2, msg, style(24, bright(color), { bold: true, align: 'center', lineSpacing: 4, stroke: '#4a2c1a', strokeThickness: 3, wordWrap: { width: 560, useAdvancedWrap: true } })).setOrigin(0.5);
     const w = Math.min(640, Math.max(200, t.width + 56)), h = Math.max(52, t.height + 28);
     const b = slice(s, 0, 0, w, h, 'dark');
     const c = s.add.container(this.cx, this.baseY, [b, t]).setDepth(this.depth).setAlpha(0);
