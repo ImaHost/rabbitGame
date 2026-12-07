@@ -65,7 +65,7 @@ Commands: `npm run build` (tsc + vite), `npm test` (vitest), `npm run sim -- --r
 After every buy: if 3 units share `defId` and `star`, merge into one with `star+1` (max 3). The survivor: a board unit if any (lowest uid), else the lowest-uid bench unit. The other two are removed. Repeat (chain merge 3×2★ → 3★). Merged unit: stats recomputed, hp full, mana 0. Emit `merged`.
 
 ## Board rules
-- `deployCap` (6 + meta) max units on the board. `benchSlots` 4.
+- `deployCap` (6 + meta) max units on the board. `benchSlots` 6 (v0.7.1, was 4).
 - `move(uid, to)`: prep only; swap if target occupied; moving bench→board fails when it would exceed `deployCap` (swaps are fine).
 - Units knocked out (hp 0) stay KO for the rest of the wave; at the next prep all units revive with full hp, mana 0.
 
@@ -122,7 +122,7 @@ Game layout (y ranges, logical px):
 - 96–824 board: 5×7 cells of 104 px, x 100–620 (bg_board under it). Lane arrows optional.
 - 824–856 base strip "기지" with HP bar.
 - 864–964 dice tray: dice sprites (tap a die = reroll it, show cost), combo label + gold gained; greyed when locked.
-- 972–1068 bench: 4+ slots.
+- 972–1068 bench: 6+ slots.
 - 1076–1216 shop: 3 cards (frame + portrait + name + rarity label + price, lock toggle), reroll button (cost), level-up button (cost, current level + odds tooltip).
 - 1224–1280 action bar: "전투 시작" in prep; in battle "2배속" toggle + remaining enemies.
 Interaction: drag units between board cells and bench (touch + mouse). Tap a unit → info panel (name, rarity, role, star, hp/atk, skill desc + 3★ desc, sell button with refund). Units on board render `unit_<id>` with star pips and hp/mana bars; enemies render `enemy_<id>` with hp bars at (lane, y). Use `drainEvents()` each frame for effects: projectiles/flashes for attacks, floating damage numbers, skill fx, merge burst, base hit shake, dice roll animation, toasts for `waveCleared`. Must work with mouse and touch, no keyboard required. Korean text everywhere. Save meta with `browserStore()`; call `applyRunResult` + `saveMeta` once at run end.
@@ -320,7 +320,7 @@ The meta building market level 2 gives −1 gold on every item (min 1).
 | townHall 마을 회관 | unseal 1 |
 | carrotBarn 당근 창고 | startGold 8 (+5) → startGold2 20 (+5) |
 | fence 울타리 | baseHp 12 (+5) → baseHp2 25 (+5) |
-| trainingYard 훈련장 | deploy1 10 → deploy2 25 → benchPlus 18 (+1 bench) |
+| trainingYard 훈련장 | deploy1 10 → deploy2 25 → benchPlus 18 (+1 bench, 6→7) |
 | market 잡화점 | freeShopReroll 15 → itemDiscount 20 (items −1 gold) → bagPlus 15 (+1 bag slot) |
 | cloverShrine 클로버 신전 | freeDiceReroll 12 → comboBonus 20 → fourthDie 60 |
 | library 도서관 | unlockUnique 15 → unlockLegendary 40 → legendaryOdds 30 → legendRecruit 50 (unlocks haneul, dalqueen) |

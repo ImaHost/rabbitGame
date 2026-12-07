@@ -11,4 +11,3 @@ tools/minimax/api_key.txt
 tools/uv/
 art-gen/minimax/
 art-gen/jobs/
-__pycache__/

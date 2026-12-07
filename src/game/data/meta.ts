@@ -24,7 +24,7 @@ export const UPGRADES: UpgradeDef[] = [
   // trainingYard 훈련장
   { id: 'deploy1', branch: 'command', name: '지휘 한도 I', desc: '배치 한도 +1 (6→7)', cost: 10, requires: ['unseal'], effect: { deployCap: 1 } },
   { id: 'deploy2', branch: 'command', name: '지휘 한도 II', desc: '배치 한도 +1 (7→8)', cost: 25, requires: ['deploy1'], effect: { deployCap: 1 } },
-  { id: 'benchPlus', branch: 'command', name: '대기 천막', desc: '대기석 +1 (4→5)', cost: 18, requires: ['deploy2'], effect: { benchSlots: 1 } },
+  { id: 'benchPlus', branch: 'command', name: '대기 천막', desc: '대기석 +1 (6→7)', cost: 18, requires: ['deploy2'], effect: { benchSlots: 1 } },
   // market 잡화점
   { id: 'freeShopReroll', branch: 'shop', name: '단골 손님', desc: '웨이브마다 상점 무료 리롤 1회', cost: 15, requires: ['unseal'], effect: { freeShopRerollsPerWave: 1 } },
   { id: 'itemDiscount', branch: 'shop', name: '도매 계약', desc: '모든 아이템 가격 -1 골드 (최소 1)', cost: 20, requires: ['freeShopReroll'], effect: { itemDiscount: 1 } },

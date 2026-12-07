@@ -265,6 +265,8 @@ describe('buy / sell', () => {
     const b = r.debugAddUnit('rina', 1, bench(1));
     r.debugAddUnit('momo', 1, bench(2));
     r.debugAddUnit('haru', 1, bench(3));
+    r.debugAddUnit('noa', 1, bench(4));
+    r.debugAddUnit('akane', 1, bench(5));
     r.s.shop.slots[0] = { defId: 'sora', price: 5, locked: false };
     expect(r.buy(0)).toEqual({ ok: false, reason: '대기석이 가득 찼습니다' });
     r.s.shop.slots[1] = { defId: 'rina', price: 3, locked: false };
@@ -282,7 +284,7 @@ describe('buy / sell', () => {
     if (merged?.t === 'merged' && bought.t === 'bought') {
       expect(merged.consumed.sort()).toEqual([b.uid, bought.uid].sort());
     }
-    expect(r.s.units.length).toBe(3);
+    expect(r.s.units.length).toBe(5);
   });
   it('sell refund = ceil(0.8 × invested)', () => {
     const r = mkRun();
@@ -391,7 +393,7 @@ describe('board / deployCap', () => {
     expect(r.move(onBoard[2].uid, bench(3)).ok).toBe(true);
     expect(r.move(onBoard[0].uid, board(3, 3)).ok).toBe(true);
     expect(r.move(onBoard[0].uid, board(9, 9))).toEqual({ ok: false, reason: MSG.badPos });
-    expect(r.move(onBoard[0].uid, bench(4))).toEqual({ ok: false, reason: MSG.badPos });
+    expect(r.move(onBoard[0].uid, bench(6))).toEqual({ ok: false, reason: MSG.badPos });
   });
   it('meta deploy upgrades raise the cap; move is prep-only', () => {
     const r = mkRun({ meta: metaWith('unseal', 'deploy1', 'deploy2') });

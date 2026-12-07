@@ -28,7 +28,7 @@ export const STRAIGHT_FREE_SHOP_REROLL = 1;
 
 // ---- board ----
 export const DEPLOY_CAP = 6;
-export const BENCH_SLOTS = 4;
+export const BENCH_SLOTS = 6;                  // v0.7.1: 4 → 6 (player feedback: too tight to hold pairs for merges)
 export const BASE_HP = 20;
 
 // ---- units ----

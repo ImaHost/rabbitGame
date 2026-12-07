@@ -46,7 +46,7 @@ describe('run flow', () => {
     const s = createRun({ stageId: 'forest', difficulty: 'easy', seed: 3, meta }).getState();
     expect(s.baseHpMax).toBe(30);       // v0.6: fence L1 + L2
     expect(s.deployCap).toBe(8);
-    expect(s.benchSlots).toBe(5);
+    expect(s.benchSlots).toBe(7);
     expect(s.bagSlots).toBe(5);
     expect(s.unlockedUnits.length).toBe(20);
     expect(s.dice.values.length).toBe(4);

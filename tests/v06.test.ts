@@ -550,7 +550,7 @@ describe('v0.6 buildings and unit unlocks', () => {
   });
   it('meta bench/bag upgrades', () => {
     const r = mkRun({ meta: metaWith('unseal', 'deploy1', 'deploy2', 'benchPlus', 'freeShopReroll', 'itemDiscount', 'bagPlus') });
-    expect(r.s.benchSlots).toBe(5);
+    expect(r.s.benchSlots).toBe(7);
     expect(r.s.bagSlots).toBe(5);
     expect(mkRun().s.bagSlots).toBe(4);
   });
