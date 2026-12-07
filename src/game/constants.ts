@@ -1,0 +1,63 @@
+import type { Difficulty, Rarity } from './types';
+
+// ---- economy (SPEC §Economy) ----
+export const UNIT_PRICE: Record<Rarity, number> = { common: 3, rare: 5, magic: 8, unique: 12, legendary: 18 };
+export const SELL_REFUND = 0.8;                 // of invested gold, rounded up
+export const SHOP_SLOTS = 3;
+export const SHOP_REROLL_COST = 2;
+export const SHOP_LEVELUP_COST = [4, 8, 12, 16, 20]; // cost to go from lv1->2, 2->3, ... 5->6
+export const SHOP_MAX_LEVEL = 6;
+/** % odds per shop level (index 0 = lv1). Order: common, rare, magic, unique, legendary */
+export const SHOP_ODDS: number[][] = [
+  [100, 0, 0, 0, 0],
+  [75, 25, 0, 0, 0],
+  [55, 30, 15, 0, 0],
+  [40, 30, 22, 8, 0],
+  [25, 30, 28, 14, 3],
+  [15, 25, 30, 22, 8],
+];
+export const PITY_REROLLS = 15;                 // at shop lv4+, guarantee unique+ after 15 rerolls without one
+export const START_GOLD = 0;                    // dice give the first gold
+export const INTEREST_PER = 10, INTEREST_MAX = 5;
+export const ELITE_GOLD = 3, BOSS_GOLD = 10;
+export const DICE_COUNT = 3;
+export const DIE_REROLL_COSTS = [2, 4, 6, 8, 10]; // paid rerolls after free ones
+export const FREE_DIE_REROLLS = 1;
+export const COMBO_GOLD = { pair: 2, straight: 4 } as const; // triple = face × 2
+export const STRAIGHT_FREE_SHOP_REROLL = 1;
+
+// ---- board ----
+export const DEPLOY_CAP = 6;
+export const BENCH_SLOTS = 4;
+export const BASE_HP = 20;
+
+// ---- units ----
+export const STAR_STAT_MULT = [1, 1.8, 3.2];    // index star-1
+export const MANA_PER_ATTACK = 10, MANA_PER_HIT = 5;
+export const BASE_CRIT = 0.1, CRIT_MULT = 1.8;   // physical basic attacks can crit
+
+// ---- enemies ----
+export const HP_GROWTH = 1.12;
+export const ATK_GROWTH = 1.06;                 // enemy damage vs units grows per wave too (walls must hold)
+export const ELITE_ATK_MULT = 2;
+export const DIFFICULTY_MULT: Record<Difficulty, number> = { easy: 1.16, normal: 1.29, hard: 1.9 }; // v0.6 (SPAWN_Y -3.4, items, 20 units)
+export const ELITE_HP_MULT = 5, ELITE_BASE_DAMAGE = 3, ELITE_SCALE = 1.4;
+
+// ---- shards (meta currency) ----
+export const SHARD_NORMAL_WAVE_CHANCE = 0.2;
+export const SHARD_ELITE = 3, SHARD_BOSS = 8, SHARD_CLEAR = 10, SHARD_CLEAR_BONUS = 10, SHARD_CLEAR_BONUS_CHANCE = 0.5;
+export const SHARD_DIFFICULTY_MULT: Record<Difficulty, number> = { easy: 1, normal: 1.5, hard: 2 };
+
+// ---- items (v0.6) ----
+export const ITEMS_PER_UNIT = 3;
+export const BAG_SLOTS = 4;
+/** gold price per item tier (index tier-1); the market's itemDiscount is subtracted (min 1) */
+export const ITEM_PRICE = [3, 4, 6];
+/** highest item tier offered per shop level (index level-1); offers are uniform over items of tier <= this */
+export const ITEM_TIER_BY_SHOP_LEVEL = [1, 1, 2, 2, 3, 3];
+/** stickyJam / slowOnHit duration in seconds */
+export const SLOW_ON_HIT_SECONDS = 1;
+
+// ---- sim ----
+export const TICK = 0.05;                        // fixed step, seconds
+export const STARTER_UNIT = true;            // free random common 1★ on the board at run start

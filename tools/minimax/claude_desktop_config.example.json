@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "MiniMax": {
+      "command": "uvx",
+      "args": ["minimax-mcp", "-y"],
+      "env": {
+        "MINIMAX_API_KEY": "여기에-본인-API-키",
+        "MINIMAX_MCP_BASE_PATH": "/Users/본인계정/dice-defense/art-gen/minimax",
+        "MINIMAX_API_HOST": "https://api.minimax.io",
+        "MINIMAX_API_RESOURCE_MODE": "local"
+      }
+    }
+  }
+}

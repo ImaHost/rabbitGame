@@ -1,0 +1,300 @@
+import Phaser from 'phaser';
+import { ART, ART_ANCHORS } from '../../art';
+import { ENEMY_BY_ID, ITEM_BY_ID, UNIT_BY_ID, RARITY_COLOR, C, type EnemyInstance, type UnitDef, type UnitInstance } from '../../game';
+import { COL, style } from '../theme';
+import { Bar } from '../widgets';
+import { CELL } from './layout';
+
+// 80 px cells (v0.6). Sprite is 128 px; feet sit FEET_Y below the cell center.
+const BOARD_SCALE = 0.58;
+const BENCH_SCALE = 0.5;
+const FEET_Y = 24;
+const BENCH_FEET_Y = 28;
+/** Item tier colors for the little badges (leaf / sky / honey). */
+const TIER_COL: Record<number, number> = { 1: 0x7ac85a, 2: 0x5fb4e8, 3: 0xf3b42a };
+
+/** Visual for one unit (board or bench). Position is driven by GameScene. */
+export class UnitView extends Phaser.GameObjects.Container {
+  readonly def: UnitDef;
+  readonly sprite: Phaser.GameObjects.Image;
+  readonly hit: Phaser.GameObjects.Zone;
+  private readonly ring: Phaser.GameObjects.Ellipse;
+  private readonly shadow: Phaser.GameObjects.Image;
+  private readonly hpBar: Bar;
+  private readonly manaBar: Bar;
+  private readonly stars: Phaser.GameObjects.Image[] = [];
+  private readonly shieldFx: Phaser.GameObjects.Ellipse;
+  private koText: Phaser.GameObjects.Text | null = null;
+  private itemBadges: Phaser.GameObjects.Container[] = [];
+  private itemSig = '';
+  /** drop-target ring shown while an item is dragged */
+  private readonly target: Phaser.GameObjects.Ellipse;
+  star = 0;
+  onBench = false;
+  ko = false;
+  /** target position (smoothly approached) */
+  tx = 0; ty = 0;
+  dragging = false;
+  private flashUntil = 0;
+  private bob = Math.random() * Math.PI * 2;
+
+  constructor(scene: Phaser.Scene, readonly uid: number, defId: string) {
+    super(scene, 0, 0);
+    this.def = UNIT_BY_ID[defId];
+    const rc = RARITY_COLOR[this.def?.rarity ?? 'common'];
+    this.shadow = scene.add.image(0, FEET_Y, 'uix_shadow').setDisplaySize(64, 18);
+    this.ring = scene.add.ellipse(0, FEET_Y, 56, 16, rc, 0.22).setStrokeStyle(2, rc, 0.85);
+    this.target = scene.add.ellipse(0, 0, 70, 82, 0x5fd890, 0.16).setStrokeStyle(3, 0x5fd890, 0.95).setVisible(false);
+    this.sprite = scene.add.image(0, FEET_Y, ART.unit(defId)).setOrigin(0.5, ART_ANCHORS.unit.originY).setScale(BOARD_SCALE);
+    this.shieldFx = scene.add.ellipse(0, -8, 82, 94, 0x7cc4ff, 0.16).setStrokeStyle(3, 0xa8dcff, 0.9).setVisible(false);
+    this.add([this.target, this.shadow, this.ring, this.sprite, this.shieldFx]);
+    this.hpBar = new Bar(scene, -26, FEET_Y + 7, 52, 5, COL.hp, COL.hpBack, this);
+    this.manaBar = new Bar(scene, -26, FEET_Y + 13, 52, 3, COL.mana, COL.hpBack, this);
+    this.hit = scene.add.zone(0, -4, CELL - 8, CELL - 4);
+    this.add(this.hit);
+    this.hit.setInteractive({ useHandCursor: true });
+    scene.add.existing(this);
+  }
+
+  /** Apply snapshot data. */
+  sync(u: UnitInstance, time: number, now: number) {
+    const bench = u.pos.kind === 'bench';
+    if (bench !== this.onBench || this.star === 0) {
+      this.onBench = bench;
+      this.layoutMode();
+    }
+    if (u.star !== this.star) this.setStars(u.star);
+    const isig = (u.items ?? []).map(i => i.defId).join(',');
+    if (isig !== this.itemSig) this.setItems(isig ? isig.split(',') : []);
+    const f = u.maxHp > 0 ? u.hp / u.maxHp : 0;
+    this.hpBar.set(f);
+    this.hpBar.setColor(f < 0.35 ? COL.hpLow : COL.hp);
+    this.manaBar.set(u.maxMana > 0 ? u.mana / u.maxMana : 0);
+    const shield = (u.shieldUntil ?? 0) > time;
+    this.shieldFx.setVisible(shield && !bench && !u.knockedOut);
+    if (u.knockedOut !== this.ko) {
+      this.ko = u.knockedOut;
+      if (this.ko) {
+        this.sprite.setTint(0x4a4a5a).setAlpha(0.55);
+        this.sprite.setAngle(-80);
+        this.sprite.setY(this.feetY() - 6);
+        this.koText ??= this.scene.add.text(0, -10, '기절', style(17, '#ff9aa6', { bold: true, stroke: '#3a2214', strokeThickness: 4 })).setOrigin(0.5);
+        this.add(this.koText);
+        this.koText.setVisible(true);
+      } else {
+        this.sprite.clearTint().setAlpha(1).setAngle(0).setY(this.feetY());
+        this.koText?.setVisible(false);
+      }
+    }
+    if (this.flashUntil && now > this.flashUntil) {
+      this.flashUntil = 0;
+      this.sprite.setTintMode(Phaser.TintModes.MULTIPLY);
+      if (this.ko) this.sprite.setTint(0x4a4a5a); else this.sprite.clearTint();
+    }
+  }
+
+  /** idle bob + smooth move */
+  step(dt: number, battle: boolean) {
+    if (this.dragging) return;
+    const k = 1 - Math.exp(-dt * 16);
+    this.x += (this.tx - this.x) * k;
+    this.y += (this.ty - this.y) * k;
+    if (!this.ko) {
+      this.bob += dt * (battle ? 6 : 2.6);
+      this.sprite.scaleY = this.baseScale() * (1 + Math.sin(this.bob) * 0.022);
+    }
+    this.setDepth(20 + this.y / 100);
+  }
+
+  private baseScale() { return this.onBench ? BENCH_SCALE : BOARD_SCALE; }
+  private feetY() { return this.onBench ? BENCH_FEET_Y : FEET_Y; }
+
+  private layoutMode() {
+    const s = this.baseScale();
+    this.sprite.setScale(s).setY(this.feetY());
+    this.ring.setVisible(!this.onBench);
+    this.shadow.setY(this.feetY()).setDisplaySize(this.onBench ? 52 : 64, this.onBench ? 14 : 18);
+    this.hpBar.setVisible(!this.onBench);
+    this.manaBar.setVisible(!this.onBench);
+    this.layoutStars();
+    this.layoutItems();
+  }
+
+  /** Small round item badges stacked on the unit's right side (board) / lower right (bench). */
+  private setItems(ids: string[]) {
+    const grew = ids.length > this.itemBadges.length && this.itemSig !== '';
+    this.itemSig = ids.join(',');
+    for (const b of this.itemBadges) b.destroy();
+    this.itemBadges = ids.map(id => {
+      const tier = ITEM_BY_ID[id]?.tier ?? 1;
+      const bg = this.scene.add.circle(0, 0, 12, 0xfff4dc, 1).setStrokeStyle(2.5, TIER_COL[tier], 1);
+      const img = this.scene.add.image(0, 0, ART.item(id)).setDisplaySize(24, 24);
+      const c = this.scene.add.container(0, 0, [bg, img]);
+      this.add(c);
+      return c;
+    });
+    this.layoutItems();
+    if (grew) {
+      const last = this.itemBadges[this.itemBadges.length - 1];
+      last.setScale(2.2);
+      this.scene.tweens.add({ targets: last, scale: 1, duration: 320, ease: 'Back.out' });
+    }
+  }
+
+  private layoutItems() {
+    this.itemBadges.forEach((b, i) => {
+      if (this.onBench) b.setPosition(24, 16 - i * 17);
+      else b.setPosition(28, 12 - i * 21);
+    });
+  }
+
+  /** Item drag feedback: 'ok' (can equip), 'full' (3 items), 'hover' (pointer is over this unit), null = off. */
+  setDropTarget(mode: 'ok' | 'full' | 'hover' | null) {
+    if (!mode) { this.target.setVisible(false); return; }
+    const col = mode === 'full' ? 0xe0485c : mode === 'hover' ? 0xffd34d : 0x5fd890;
+    const y = this.onBench ? 2 : -4;
+    this.target.setVisible(true).setPosition(0, y).setFillStyle(col, mode === 'hover' ? 0.3 : 0.14).setStrokeStyle(mode === 'hover' ? 4 : 2.5, col, 0.95);
+    this.target.setSize(this.onBench ? 62 : 70, this.onBench ? 70 : 82);
+  }
+
+  get itemCount() { return this.itemBadges.length; }
+
+  private setStars(n: number) {
+    this.star = n;
+    for (const s of this.stars) s.destroy();
+    this.stars.length = 0;
+    for (let i = 0; i < n; i++) {
+      const img = this.scene.add.image(0, 0, ART.icon.star).setDisplaySize(18, 18);
+      this.stars.push(img);
+      this.add(img);
+    }
+    this.layoutStars();
+  }
+
+  private layoutStars() {
+    const n = this.stars.length;
+    const y = this.onBench ? -24 : -32;
+    const x0 = this.onBench ? -34 : -30;
+    this.stars.forEach((s, i) => s.setPosition(x0 + i * 13, y));
+    if (n === 3) this.stars.forEach(s => s.setTint(0xffe066));
+  }
+
+  flash(now: number) {
+    if (!this.scene) return;
+    this.sprite.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
+    this.flashUntil = now + 70;
+  }
+
+  /** little hop used on merge/buy */
+  pop() {
+    if (!this.scene) return; // destroyed (e.g. consumed by a chain merge before a delayed call)
+    this.scene.tweens.add({ targets: this.sprite, scaleX: this.baseScale() * 1.25, scaleY: this.baseScale() * 1.25, duration: 140, yoyo: true, ease: 'Quad.out' });
+  }
+
+  /** lunge toward a direction (attack) */
+  lunge(dx: number, dy: number) {
+    if (!this.scene) return;
+    const len = Math.hypot(dx, dy) || 1;
+    this.scene.tweens.add({ targets: this.sprite, x: (dx / len) * 9, y: this.feetY() + (dy / len) * 9, duration: 70, yoyo: true, ease: 'Quad.out',
+      onComplete: () => { this.sprite.x = 0; this.sprite.y = this.feetY(); } });
+  }
+}
+
+/** Stable small x offset per enemy so a queue (0.35-row spacing) reads as a column of bodies, not one blob. */
+export function queueJitter(uid: number): number {
+  // consecutive spawns usually get consecutive uids → alternate sides (zig-zag), 8–15 px, stable per enemy
+  const h = Math.imul(uid ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
+  return (uid % 2 ? 1 : -1) * (8 + (h % 8));
+}
+
+/** Visual for one enemy. */
+export class EnemyView extends Phaser.GameObjects.Container {
+  readonly sprite: Phaser.GameObjects.Image;
+  readonly hpBar: Bar;
+  private readonly shadow: Phaser.GameObjects.Image;
+  private readonly aura: Phaser.GameObjects.Ellipse | null = null;
+  private flashUntil = 0;
+  private statusTint = -1;
+  tx = 0; ty = 0;
+  dying = false;
+  readonly flying: boolean;
+  readonly size: number;
+  readonly jitter: number;
+  private t = Math.random() * 10;
+  private hpFrac = 1;
+
+  constructor(scene: Phaser.Scene, readonly uid: number, e: EnemyInstance) {
+    super(scene, 0, 0);
+    const def = ENEMY_BY_ID[e.defId];
+    this.flying = e.flying;
+    this.jitter = queueJitter(uid);
+    // EnemyInstance.scale is documented as the render scale; fall back to def.scale × elite.
+    const mul = e.scale && e.scale > 0 ? e.scale : (def?.scale ?? 1) * (e.elite ? C.ELITE_SCALE : 1);
+    const s = 0.55 * mul; // v0.6: 80 px cells
+    this.size = 112 * s;
+    // ground shadows are baked into enemy art; flyers get an extra soft one on the ground
+    this.shadow = scene.add.image(0, this.size * 0.4 + 6, 'uix_shadow').setDisplaySize(this.size * 0.7, this.size * 0.2).setAlpha(0.45).setVisible(this.flying);
+    this.add(this.shadow);
+    if (e.elite || def?.boss) {
+      const col = def?.boss ? 0xff3d55 : 0xf3c84a;
+      this.aura = scene.add.ellipse(0, this.size * 0.34, this.size * 0.95, this.size * 0.3, col, 0.3).setStrokeStyle(3, col, 0.9);
+      this.add(this.aura);
+      scene.tweens.add({ targets: this.aura, alpha: 0.55, duration: 500, yoyo: true, repeat: -1 });
+    }
+    this.sprite = scene.add.image(0, 0, ART.enemy(e.defId)).setScale(s);
+    this.add(this.sprite);
+    const bw = Math.max(44, Math.min(this.size * 0.8, 110));
+    const big = !!def?.boss;
+    this.hpBar = new Bar(scene, -bw / 2, -this.size * 0.42 - 4, bw, big ? 7 : 5, e.elite || big ? 0xe8a23c : COL.enemyHp, COL.hpBack, this);
+    scene.add.existing(this);
+  }
+
+  sync(e: EnemyInstance, time: number, now: number) {
+    this.hpFrac = e.maxHp > 0 ? e.hp / e.maxHp : 0;
+    this.hpBar.set(this.hpFrac);
+    let tint = -1;
+    if (e.frozenUntil > time) tint = 0x8fd3ff;
+    else if (e.poisonUntil > time) tint = 0xa8ff8c;
+    else if (e.slowUntil > time) tint = 0xc6e6ff;
+    if (e.vulnerableUntil > time && tint < 0) tint = 0xe0b0ff;
+    if (this.flashUntil && now > this.flashUntil) { this.flashUntil = 0; this.statusTint = -2; }
+    if (!this.flashUntil && tint !== this.statusTint) {
+      this.statusTint = tint;
+      this.sprite.setTintMode(Phaser.TintModes.MULTIPLY);
+      if (tint < 0) this.sprite.clearTint(); else this.sprite.setTint(tint);
+    }
+  }
+
+  step(dt: number, frozen: boolean) {
+    if (this.dying) return;
+    const k = 1 - Math.exp(-dt * 14);
+    this.x += (this.tx - this.x) * k;
+    this.y += (this.ty - this.y) * k;
+    if (!frozen) this.t += dt;
+    const wob = this.flying ? Math.sin(this.t * 6) * 5 - 16 : Math.abs(Math.sin(this.t * 5)) * -3;
+    this.sprite.y = wob;
+    // deeper (closer to the base) draws on top; flyers above ground units at the same y
+    this.setDepth(20 + this.y / 100 + (this.flying ? 0.4 : 0.005));
+  }
+
+  flash(now: number) {
+    if (!this.scene) return;
+    this.sprite.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
+    this.flashUntil = now + 60;
+  }
+
+  die() {
+    if (this.dying || !this.scene) return;
+    this.dying = true;
+    this.hpBar.setVisible(false);
+    this.scene.tweens.add({ targets: this, alpha: 0, scaleX: 1.3, scaleY: 0.4, duration: 260, ease: 'Quad.in', onComplete: () => this.destroy() });
+  }
+
+  /** reached base: sink into the base strip */
+  vanish() {
+    if (this.dying || !this.scene) return;
+    this.dying = true;
+    this.hpBar.setVisible(false);
+    this.scene.tweens.add({ targets: this, alpha: 0, y: this.y + 20, duration: 200, onComplete: () => this.destroy() });
+  }
+}

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dice Defense — art gallery (v2 dark fantasy)</title>
+  <style>
+    @font-face { font-family: 'DD Sans'; font-weight: 600; font-display: block; src: url('./fonts/dd-sans-600.woff2') format('woff2'); }
+    @font-face { font-family: 'DD Sans'; font-weight: 800; font-display: block; src: url('./fonts/dd-sans-800.woff2') format('woff2'); }
+    @font-face { font-family: 'DD Serif'; font-weight: 800; font-display: block; src: url('./fonts/dd-serif-800.woff2') format('woff2'); }
+    @font-face { font-family: 'DD Title'; font-weight: 400 900; font-display: block; src: url('./fonts/dd-title.woff2') format('woff2'); }
+    html, body { margin: 0; background: #0b0d16; color: #cfc9dc; font: 13px/1.4 system-ui, sans-serif; }
+    h2 { margin: 18px 16px 6px; font-size: 15px; font-weight: 600; color: #f3dc8e; letter-spacing: .02em; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 16px 12px; align-items: flex-end; }
+    figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    figcaption { font-size: 11px; color: #8f8aa3; }
+    canvas { display: block; }
+    .checker { background-color: #1a1d28; background-image: linear-gradient(45deg, #232737 25%, transparent 25%), linear-gradient(-45deg, #232737 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #232737 75%), linear-gradient(-45deg, transparent 75%, #232737 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
+    .black { background: #000; }
+    section { border-top: 1px solid #1e2338; }
+    #timing { padding: 8px 16px; color: #8f8aa3; }
+  </style>
+</head>
+<body>
+  <div id="timing"></div>
+  <div id="root"></div>
+  <script type="module" src="/src/art/preview.ts"></script>
+</body>
+</html>

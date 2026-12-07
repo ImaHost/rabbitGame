@@ -1,0 +1,27 @@
+{
+  "_doc": "Example bitmap part set exported from the procedural 콩떡 (rina). PNGs at 2x (pxPerRig 2); pivot = joint in PNG px; at = joint in rig px (ground 0,0, facing right). See NOTES-proto.md.",
+  "id": "rina",
+  "pxPerRig": 2,
+  "parts": {
+    "body": {"pivot": [42, 72], "at": [0, -2], "z": 20},
+    "head": {"pivot": [56, 104], "at": [2, -30], "z": 30},
+    "face_neutral": {"pivot": [56, 104], "z": 31},
+    "face_blink": {"pivot": [56, 104], "z": 31},
+    "face_sleepy": {"pivot": [56, 104], "z": 31},
+    "face_attack": {"pivot": [56, 104], "z": 31},
+    "face_cast": {"pivot": [56, 104], "z": 31},
+    "face_hurt": {"pivot": [56, 104], "z": 31},
+    "face_ko": {"pivot": [56, 104], "z": 31},
+    "hat": {"pivot": [56, 104], "z": 32},
+    "earL": {"pivot": [36, 60], "at": [-5, -60], "z": 11},
+    "earR": {"pivot": [36, 60], "at": [10, -61], "z": 10},
+    "armF": {"pivot": [14, 12], "at": [-6, -24], "z": 36},
+    "armB": {"pivot": [14, 12], "at": [12, -25], "z": 8},
+    "prop": {"pivot": [24, 30], "z": 37},
+    "footL": {"pivot": [18, 10], "at": [-4, -5], "z": 24},
+    "footR": {"pivot": [15, 10], "at": [9.5, -5], "z": 12},
+    "tail": {"pivot": [24, 18], "at": [-14, -12], "z": 13},
+    "scarf": {"pivot": [32, 64], "z": 22},
+    "scarfTail": {"pivot": [24, 10], "at": [-10, -28], "z": 15}
+  }
+}
