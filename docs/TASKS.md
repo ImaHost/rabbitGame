@@ -18,7 +18,7 @@
 | SYS-004 | Claude | 전투 중 마을 스킬 1–2개 | UI 버튼 자리 | 대기 |
 | SYS-005 | Claude | 주사위 눈을 전투 강화에 쓰기 | 주사위 패널 UI | 대기 |
 | SYS-006 | Claude | 마을 업그레이드를 능력치보다 선택지 위주로 | 없음 | 대기 |
-| QA-001 | Claude | `tools/e2e.py`, `tools/ui_fuzz.py`를 가로 화면 좌표로 갱신 | 없음 | 대기 |
+| QA-001 | Claude | `tools/e2e.py`, `tools/ui_fuzz.py`를 가로 화면 좌표로 갱신 | 없음 | 완료 |
 
 ## 완료
 - v0.9: 한 장 전장 배경, 파스텔 UI 색상, 적 처치 골드, 전투 중 상점·투입 (Claude)
