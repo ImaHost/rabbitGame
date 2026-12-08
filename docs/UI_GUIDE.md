@@ -13,6 +13,7 @@
 
 - SYS-003 출신: `UnitDef.origin`(`village`·`meadow`·`night`·`sky`, 이름은 `ORIGIN_LABEL`)이 직업과 별개인 두 번째 특성입니다. 시너지 패널은 직업 6개를 3열 2줄, 출신 4개를 한 줄로 표시합니다. 툴팁은 `SynergyDef.roles` 또는 `origins`에 해당하는 공개 토끼를 보여 줍니다. 유닛 정보와 마을의 영입 공개 화면에 출신을 표시하고, 상점 카드는 직업과 확정 태그 옆에 공간이 있으면 출신 태그를 표시합니다.
 - SYS-004 마을 스킬: 전투 중에만 쓰는 스킬 2개(`VillageSkillId` = `carrotBomb`·`cheer`, 이름은 `VILLAGE_SKILL_LABEL`). 남은 횟수는 `snapshot.villageSkills[id]`(전투마다 `VILLAGE_SKILL_USES`=1회로 다시 참), 호출은 `controller.useVillageSkill(id, lane?)`. 당근 폭탄은 줄(0–4)을 골라 그 줄 적에게 최대 체력의 20%(보스 8%) 마법 피해, 응원은 보드 토끼 전원 공격 속도 +30% 6초. 성공하면 이벤트 `villageSkill { id, lane, targets }`(폭탄이면 맞은 적 uid, 응원이면 토끼 uid)와 폭탄 피해의 `damage` 이벤트가 나옵니다. 준비 단계·횟수 소진·잘못된 줄이면 `ActionResult.reason`으로 거절.
+- SYS-005 전투 주사위: 준비 단계에서 굴린 뒤 `controller.channelDie(index)`로 주사위 하나를 바치면, 그 눈만큼 골드를 내고 이번 웨이브 보드 토끼 공격력이 눈×4% 오릅니다(6이면 +24%). 웨이브당 1번, 바치면 주사위가 잠겨 재굴림 불가. 상태는 `dice.battleDie`(바친 주사위 번호, 없으면 null)와 `dice.battleAtkPct`(0.24 = +24%), 다음 준비 단계에서 초기화. 이벤트 `dieChanneled { index, value, atkPct }`. 굴리기 전·두 번째·골드 부족이면 `ActionResult.reason`으로 거절.
 
 ## 화면
 | 화면 | 파일 | 상태 | 고칠 점 |

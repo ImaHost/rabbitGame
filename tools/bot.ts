@@ -93,6 +93,11 @@ export function prepTurn(run: RunController): void {
     if (idx < 0) break;
     if (!run.rerollDie(idx).ok) break;
   }
+  // 1b) SYS-005: 보스·정예 웨이브엔 가장 큰 주사위를 공격력으로 바침
+  if (st().waveKind !== 'normal') {
+    const v = st().dice.values;
+    run.channelDie(v.indexOf(Math.max(...v)));
+  }
 
   // 2) shop level
   for (let i = 0; i < 6; i++) {

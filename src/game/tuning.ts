@@ -66,6 +66,7 @@ export interface Tuning {
   VILLAGE_BOMB_BOSS_PCT: number;
   VILLAGE_CHEER_ASPD: number;
   VILLAGE_CHEER_SEC: number;
+  DICE_BATTLE_ATK_PER_PIP: number;
 }
 
 export type TuningOverride = { [K in keyof Tuning]?: Tuning[K] extends object ? Partial<Tuning[K]> | Tuning[K] : Tuning[K] };

@@ -1523,3 +1523,102 @@ wave 19 |   28 ###
 wave 20 |   88 ###########
 clear   |  326 #######################################
 ```
+
+## 2026-12-08T12:50:59.201Z — normal / meta none
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 18.4%** (92/500)
+- wave reached: mean 18.83, median 19
+- avg total gold earned: 307.2; avg final shop level: 6.00
+- avg units by star at end: 1★ 4.11, 2★ 5.55, 3★ 1.71
+- avg shards earned: 33.75; stuck battles: 0
+
+```
+wave 12 |    1 
+wave 13 |    1 
+wave 14 |    9 #
+wave 15 |   12 #
+wave 16 |   28 ###
+wave 17 |   28 ###
+wave 18 |   80 ##########
+wave 19 |   98 ############
+wave 20 |  151 ##################
+clear   |   92 ###########
+```
+
+## 2026-12-08T12:51:00.072Z — easy / meta none
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 57.2%** (286/500)
+- wave reached: mean 19.69, median 20
+- avg total gold earned: 326.3; avg final shop level: 6.00
+- avg units by star at end: 1★ 3.92, 2★ 5.16, 3★ 2.06
+- avg shards earned: 30.50; stuck battles: 0
+
+```
+wave  9 |    1 
+wave 14 |    1 
+wave 15 |    4 
+wave 16 |    4 
+wave 17 |    1 
+wave 18 |   25 ###
+wave 19 |   47 ######
+wave 20 |  131 ################
+clear   |  286 ##################################
+```
+
+## 2026-12-08T12:51:03.016Z — easy / meta full
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 100.0%** (500/500)
+- wave reached: mean 20.00, median 20
+- avg total gold earned: 589.2; avg final shop level: 6.00
+- avg units by star at end: 1★ 7.77, 2★ 7.08, 3★ 0.04
+- avg shards earned: 40.36; stuck battles: 0
+
+```
+clear   |  500 ############################################################
+```
+
+## 2026-12-08T12:51:03.649Z — hard / meta full
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 67.0%** (335/500)
+- wave reached: mean 19.42, median 20
+- avg total gold earned: 574.6; avg final shop level: 6.00
+- avg units by star at end: 1★ 8.08, 2★ 6.80, 3★ 0.04
+- avg shards earned: 64.45; stuck battles: 0
+
+```
+wave 12 |    1 
+wave 13 |    1 
+wave 14 |   12 #
+wave 15 |    9 #
+wave 16 |   11 #
+wave 17 |    8 #
+wave 18 |   25 ###
+wave 19 |   40 #####
+wave 20 |   58 #######
+clear   |  335 ########################################
+```
+
+## 2026-12-08T12:52:04.262Z — easy / meta none
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 61.6%** (308/500)
+- wave reached: mean 19.77, median 20
+- avg total gold earned: 327.9; avg final shop level: 6.00
+- avg units by star at end: 1★ 3.92, 2★ 5.18, 3★ 2.07
+- avg shards earned: 31.29; stuck battles: 0
+
+```
+wave  9 |    1 
+wave 14 |    2 
+wave 15 |    1 
+wave 16 |    5 #
+wave 17 |    2 
+wave 18 |   11 #
+wave 19 |   40 #####
+wave 20 |  130 ################
+clear   |  308 #####################################
+```

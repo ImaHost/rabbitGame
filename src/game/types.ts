@@ -237,6 +237,10 @@ export interface DiceState {
   freeRerollsLeft: number;           // rerolls are free-only; a reroll replaces a die only if income goes up
   nextRerollCost: number;            // always 0 (kept for compatibility)
   locked: boolean;                   // true once battle started (no more rerolls)
+  /** SYS-005: index of the die spent on this wave's attack buff (null = none) */
+  battleDie: number | null;
+  /** board attack bonus for this wave from the battle die, e.g. 0.24 = +24% */
+  battleAtkPct: number;
 }
 
 export interface ShopOffer { defId: string; price: number; locked: boolean; guaranteed?: boolean; }
@@ -287,6 +291,7 @@ export type ActionResult = { ok: true } | { ok: false; reason: string };
 export type GameEvent =
   | { t: 'diceRolled'; values: number[]; combo: ComboKind; gold: number }
   | { t: 'dieRerolled'; index: number; value: number; combo: ComboKind; rolled: number; kept: boolean; goldDelta: number }
+  | { t: 'dieChanneled'; index: number; value: number; atkPct: number }
   | { t: 'shopRolled' }
   | { t: 'bought'; uid: number; defId: string }
   | { t: 'merged'; uid: number; star: Star; consumed: number[] }
@@ -320,6 +325,8 @@ export interface RunController {
   rollDice(): ActionResult;
   /** Free reroll of one die; the new face is kept only if it raises this wave's dice income. */
   rerollDie(index: number): ActionResult;
+  /** SYS-005: pay the die's pips in gold for +pips×DICE_BATTLE_ATK_PER_PIP attack this wave (prep, once per wave; locks the dice) */
+  channelDie(index: number): ActionResult;
   buy(slot: number): ActionResult;
   rerollShop(): ActionResult;
   toggleLock(slot: number): ActionResult;

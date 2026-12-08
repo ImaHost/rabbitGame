@@ -19,6 +19,8 @@ export const VILLAGE_BOMB_PCT = 0.2;        // 당근 폭탄: 고른 레인의 �
 export const VILLAGE_BOMB_BOSS_PCT = 0.08;  // 보스는 8%
 export const VILLAGE_CHEER_ASPD = 0.3;      // 응원: 보드 토끼 공격 속도 +30%
 export const VILLAGE_CHEER_SEC = 6;
+// SYS-005 전투 주사위: 굴린 주사위 하나를 골드 대신 이번 웨이브 공격력으로 바꿈(눈 1개당 %)
+export const DICE_BATTLE_ATK_PER_PIP = 0.04;
 /** % odds per shop level (index 0 = lv1). Order: common, rare, magic, unique, legendary */
 export const SHOP_ODDS: number[][] = [
   [100, 0, 0, 0, 0],
@@ -54,8 +56,8 @@ export const BASE_CRIT = 0.1, CRIT_MULT = 1.8;   // physical basic attacks can c
 export const HP_GROWTH = 1.12;
 export const ATK_GROWTH = 1.06;                 // enemy damage vs units grows per wave too (walls must hold)
 export const ELITE_ATK_MULT = 2;
-// v0.9 → SYS-001~004(히든 조합·강화·출신 시너지·마을 스킬)로 쉬워진 만큼 올림 (2026-12-08). easy: ~60–65% first-run clear
-export const DIFFICULTY_MULT: Record<Difficulty, number> = { easy: 1.25, normal: 1.45, hard: 2.2 };
+// v0.9 → SYS-001~005(히든 조합·강화·출신 시너지·마을 스킬·전투 주사위)로 쉬워진 만큼 올림 (2026-12-08). easy: ~60–65% first-run clear
+export const DIFFICULTY_MULT: Record<Difficulty, number> = { easy: 1.26, normal: 1.45, hard: 2.26 };
 export const ELITE_HP_MULT = 5, ELITE_BASE_DAMAGE = 3, ELITE_SCALE = 1.4;
 
 // ---- shards (meta currency) ----

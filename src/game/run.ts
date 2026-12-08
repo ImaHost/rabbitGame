@@ -37,6 +37,7 @@ export const MSG = {
   alreadyRolled: '이번 웨이브 주사위는 이미 굴렸습니다',
   noDieRerolls: '남은 재굴림이 없습니다',
   badDie: '잘못된 주사위입니다',
+  dieChanneled: '이번 웨이브엔 이미 주사위를 바쳤습니다',
   noGold: '골드가 부족합니다',
   emptySlot: '빈 슬롯입니다',
   badSlot: '잘못된 슬롯입니다',
@@ -168,7 +169,7 @@ export class Run implements RunController {
       time: 0,
       gold: T.START_GOLD + m.startGold,
       baseHp, baseHpMax: baseHp,
-      dice: { rolled: false, values: [], combo: 'none', baseGold: 0, comboGold: 0, rerollsUsed: 0, freeRerollsLeft: 0, nextRerollCost: 0, locked: false },
+      dice: { rolled: false, values: [], combo: 'none', baseGold: 0, comboGold: 0, rerollsUsed: 0, freeRerollsLeft: 0, nextRerollCost: 0, locked: false, battleDie: null, battleAtkPct: 0 },
       shop: {
         level: 1, levelUpCost: null, slots: new Array(T.SHOP_SLOTS).fill(null), rerollCost: 0, freeRerollsLeft: 0,
         odds: { common: 100, rare: 0, magic: 0, unique: 0, legendary: 0 }, item: null,
@@ -361,6 +362,7 @@ export class Run implements RunController {
     this.s.dice = {
       rolled: false, values: new Array(n).fill(0), combo: 'none', baseGold: 0, comboGold: 0, rerollsUsed: 0,
       freeRerollsLeft: this.T.FREE_DIE_REROLLS + this.meta.freeDiceRerollsPerWave, nextRerollCost: 0, locked: false,
+      battleDie: null, battleAtkPct: 0,
     };
   }
   /** Shop side effects of a combo, granted at most once per prep. */
@@ -607,7 +609,7 @@ export class Run implements RunController {
   private applySynergyTo(u: UnitRt): void {
     const m = synergyMods(UNIT_BY_ID[u.defId].role, UNIT_BY_ID[u.defId].origin, this.s.synergies);
     u.maxHp = Math.round(u.maxHp * m.hp); u.hp = u.maxHp;
-    u.atk = Math.round(u.atk * m.atk);
+    u.atk = Math.round(u.atk * m.atk * (1 + this.s.dice.battleAtkPct));
     u.aspd *= m.aspd; u.manaMult *= m.mana; u.crit += m.crit;
     u.critDmg += m.critDmg; u.dmgTaken *= m.dmgTaken;
   }
@@ -630,7 +632,7 @@ export class Run implements RunController {
       const def = UNIT_BY_ID[u.defId];
       const m = synergyMods(def.role, def.origin, this.s.synergies);
       u.maxHp = Math.round(u.maxHp * m.hp); u.hp = u.maxHp;
-      u.atk = Math.round(u.atk * m.atk);
+      u.atk = Math.round(u.atk * m.atk * (1 + this.s.dice.battleAtkPct));
       u.aspd *= m.aspd; u.manaMult *= m.mana; u.crit += m.crit;
       u.critDmg += m.critDmg; u.dmgTaken *= m.dmgTaken;
     }
@@ -680,6 +682,22 @@ export class Run implements RunController {
     s.gold += goldDelta;
     this.grantComboRewards();
     this.emit({ t: 'dieRerolled', index, value: d.values[index], combo: d.combo, rolled, kept, goldDelta });
+    return OK;
+  }
+
+  channelDie(index: number): ActionResult {
+    const s = this.s, d = s.dice;
+    if (s.phase !== 'prep') return fail(MSG.notPrep);
+    if (!d.rolled) return fail(MSG.notRolled);
+    if (d.battleDie !== null) return fail(MSG.dieChanneled);
+    if (!Number.isInteger(index) || index < 0 || index >= d.values.length) return fail(MSG.badDie);
+    const value = d.values[index];
+    if (s.gold < value) return fail(MSG.noGold);
+    s.gold -= value;
+    d.battleDie = index;
+    d.battleAtkPct = value * this.T.DICE_BATTLE_ATK_PER_PIP;
+    d.locked = true; // 바친 주사위를 다시 굴려 골드를 되찾지 못하게
+    this.emit({ t: 'dieChanneled', index, value, atkPct: d.battleAtkPct });
     return OK;
   }
 
