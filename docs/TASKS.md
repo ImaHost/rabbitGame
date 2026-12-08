@@ -18,7 +18,7 @@
 | UI-011 | Codex | 실제 전투에 부위별 뼈대 애니메이션 실험(콩떡·도토리·족제비, `src/proto/rig` 재사용)과 손맛 연출, 켜고 끈 비교 (`docs/STEAM_QUALITY.md`) | 없음 | 완료 |
 | UI-012 | Codex | 고른 시안대로 전투 HUD 개편, 이어서 타이틀·마을·결과 | ART-003 시안 승인 | 대기 |
 | ENV-002 | Claude | 데스크톱 빌드(스팀용 포장) 실험과 설정 화면 요건 정리 | 없음 | 완료 |
-| UI-013 | Codex | 설정 화면: 음량·음소거, 전체 화면·창, 창 크기, 게임 종료, Esc로 열기 (`docs/UI_GUIDE.md` 설정 화면 요건, `window.desktop`) | ENV-002 | 대기 |
+| UI-013 | Codex | 설정 화면: 음량·음소거, 전체 화면·창, 창 크기, 게임 종료, Esc로 열기 (`docs/UI_GUIDE.md` 설정 화면 요건, `window.desktop`). 시안 디자인으로 만든다 | ENV-002, ART-003 시안 승인 | 대기 |
 | ART-001 | ChatGPT | 아이콘(하트, 코인, 클로버, 잠금, 주사위 등)을 손그림 한 벌로 통일 | 없음 | 대기 |
 | ART-002 | ChatGPT | 보스 2종 큰 그림, 적 등장 연출용 먼지·낙엽 | 없음 | 대기 |
 | ART-003 | ChatGPT | 스팀 수준 전투 화면 시안 2~3안 (`docs/STEAM_QUALITY.md` 지시문) | 없음 | 대기 |
