@@ -50,6 +50,7 @@ export const MSG = {
   bagFull: '가방이 가득 찼습니다',
   noBagItem: '가방에 없는 아이템입니다',
   itemsFull: '유닛 하나에 아이템은 3개까지 장착할 수 있습니다',
+maxStar: '이미 최고 별입니다',
 } as const;
 
 /** Which dice form the detected combo (highest-valued variant). */
@@ -778,6 +779,32 @@ export class Run implements RunController {
     s.units = s.units.filter(x => x.uid !== uid);
     s.bag.push(...u.items.splice(0)); // items return to the bag (may overflow its cap)
     this.emit({ t: 'sold', uid, gold: u.sellValue });
+    return OK;
+  }
+
+  enhanceQuote(uid: number): { cost: number; chance: number } | null {
+    const u = this.unitByUid(uid);
+    if (!u || u.star >= 3) return null;
+    const T = this.T, i = u.star - 1;
+    return { cost: T.UNIT_PRICE[UNIT_BY_ID[u.defId].rarity] * T.ENHANCE_COST_MULT[i], chance: T.ENHANCE_CHANCE[i] };
+  }
+
+  enhance(uid: number): ActionResult {
+    const s = this.s;
+    if (!this.live) return fail(MSG.notPrep);
+    const u = this.unitByUid(uid);
+    if (!u) return fail(MSG.noUnit);
+    if (s.phase === 'battle' && u.pos.kind === 'board') return fail(MSG.battleMove);
+    const q = this.enhanceQuote(uid);
+    if (!q) return fail(MSG.maxStar);
+    if (s.gold < q.cost) return fail(MSG.noGold);
+    s.gold -= q.cost;
+    u.invested += q.cost;
+    const ok = this.rng.chance(q.chance);
+    u.star = (ok ? u.star + 1 : Math.max(1, u.star - 1)) as Star;
+    this.recomputeUnit(u);
+    this.emit({ t: 'enhanced', uid, ok, star: u.star });
+    this.resolveMerges(); // 별이 바뀌어 같은 별 3마리가 되면 바로 합성
     return OK;
   }
 

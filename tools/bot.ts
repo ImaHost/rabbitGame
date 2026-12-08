@@ -3,6 +3,7 @@ import type { Pos, RunController, RunSnapshot, UnitInstance } from '../src/game/
 import { UNIT_BY_ID } from '../src/game/data/units';
 import { ITEM_BY_ID } from '../src/game/data/items';
 import { ITEMS_PER_UNIT } from '../src/game/constants';
+import { RARITY_RANK } from '../src/game/shop';
 
 const RANK: Record<string, number> = { common: 1, rare: 2, magic: 3, unique: 4, legendary: 5 };
 const GUARD_LANES = [2, 1, 3, 0, 4];
@@ -114,6 +115,16 @@ export function prepTurn(run: RunController): void {
 
   // 4) placement
   place(run);
+
+  // 4b) SYS-002: spare gold gambles 1★ board units up (highest rarity first). 2★ gambles risk a drop, so the bot skips them.
+  for (let i = 0; i < 10; i++) {
+    const s = st();
+    const u = s.units.filter(x => x.pos.kind === 'board' && x.star === 1)
+      .sort((a, b) => RARITY_RANK[UNIT_BY_ID[b.defId].rarity] - RARITY_RANK[UNIT_BY_ID[a.defId].rarity])[0];
+    const q = u && run.enhanceQuote(u.uid);
+    if (!u || !q || s.gold < q.cost + 6) break;
+    if (!run.enhance(u.uid).ok) break;
+  }
 
   // 5) items: spare gold after units buys the item offer; every bag item is equipped right away
   itemTurn(run);

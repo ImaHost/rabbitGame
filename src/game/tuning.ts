@@ -59,6 +59,8 @@ export interface Tuning {
   /** global multiplier on every unit's hp and atk */
   UNIT_STAT_MULT: number;
   STARTER_UNIT: boolean;
+  ENHANCE_COST_MULT: number[];
+  ENHANCE_CHANCE: number[];
 }
 
 export type TuningOverride = { [K in keyof Tuning]?: Tuning[K] extends object ? Partial<Tuning[K]> | Tuning[K] : Tuning[K] };

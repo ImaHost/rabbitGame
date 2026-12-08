@@ -7,6 +7,12 @@ export const SHOP_SLOTS = 3;
 export const SHOP_REROLL_COST = 2;
 export const SHOP_LEVELUP_COST = [4, 8, 12, 16, 20]; // cost to go from lv1->2, 2->3, ... 5->6
 export const SHOP_MAX_LEVEL = 6;
+// ---- SYS-002 강화 도박 (index = 현재 별 - 1: 1★→2★, 2★→3★) ----
+// 비용 = 가격 × 배수, 실패하면 별 하나 하락(1★은 유지). 상점 운 없이 남는 골드를 별로 바꾸는 길이라
+// 같은 토끼를 사 모으는 것보다 비싸게 둔다(1★→2★ 기대 비용 = 가격 10배). 가격×1·50%에선 어려움/전부 61%→93%,
+// 비용을 더 올려도 72–75%에서 멈춰서 여기서 정함(시뮬 2026-12-08).
+export const ENHANCE_COST_MULT = [4, 8];
+export const ENHANCE_CHANCE = [0.4, 0.3];
 /** % odds per shop level (index 0 = lv1). Order: common, rare, magic, unique, legendary */
 export const SHOP_ODDS: number[][] = [
   [100, 0, 0, 0, 0],

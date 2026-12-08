@@ -30,6 +30,7 @@ for (let i = 0; i < runs; i++) {
         const a = rnd();
         const bagBefore = s.bag.length;
         let bagMayOverflow = false;
+        if (rnd() < 0.04 && s.units.length) r.enhance(pick(s.units).uid); // SYS-002
         if (a < 0.12) r.rollDice();
         else if (a < 0.2) r.rerollDie(Math.floor(rnd() * s.dice.values.length));
         else if (a < 0.34) { bagMayOverflow = true; r.buy(Math.floor(rnd() * 3)); } // a merge can push items to the bag

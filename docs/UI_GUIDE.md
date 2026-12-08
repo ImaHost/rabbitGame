@@ -9,6 +9,8 @@
 - v0.9부터 전투 중에도 `buy`, `rerollShop`, `levelUpShop`, `buyItem`, 대기석 유닛의 `sell`과 빈 칸으로의 `move`가 됩니다. 전투 중인 유닛은 옮기거나 팔 수 없습니다.
 - SYS-001 히든 조합: 콩떡 3★ + 도토리 3★가 모이면 자동으로 숨은 토끼 `danggeun`(당근대장) 2★가 됩니다(`HIDDEN_RECIPES`). `hiddenMerged { uid, defId, consumed }`를 받으면 재료 둘이 새 유닛의 칸(보드 우선)으로 모이고, 빛과 효과음과 함께 “숨은 토끼 발견!” 문구와 토끼 이름이 뜹니다. `UnitDef.hidden === true`인 토끼는 시너지 구성원 목록과 타이틀 토끼 목록에서 제외합니다. 획득한 토끼는 유닛 정보 창에서 열어 볼 수 있습니다. 당근대장은 절차 그림으로 나옵니다.
 
+- SYS-002 강화 도박: `enhanceQuote(uid) → { cost, chance } | null`(3★이면 null), `enhance(uid)`. 성공하면 별 +1, 실패하면 별 -1(1★은 유지). 준비 단계에선 모든 토끼, 전투 중엔 대기석 토끼만(판매와 같은 규칙). 이벤트 `enhanced { uid, ok, star }`. 강화 뒤 같은 별 3마리가 되면 바로 `merged`가 이어집니다.
+
 ## 화면
 | 화면 | 파일 | 상태 | 고칠 점 |
 | --- | --- | --- | --- |

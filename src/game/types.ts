@@ -284,6 +284,7 @@ export type GameEvent =
   | { t: 'merged'; uid: number; star: Star; consumed: number[] }
   | { t: 'hiddenMerged'; uid: number; defId: string; consumed: number[] }   // SYS-001: new uid, at the first ingredient's cell
   | { t: 'sold'; uid: number; gold: number }
+| { t: 'enhanced'; uid: number; ok: boolean; star: Star }   // SYS-002 강화 도박: ok=false면 별이 하나 내려감(1★은 유지)
   | { t: 'itemBought'; itemUid: number; defId: string }
   | { t: 'itemEquipped'; itemUid: number; unitUid: number }
   | { t: 'battleStart'; wave: number }
@@ -316,6 +317,10 @@ export interface RunController {
   levelUpShop(): ActionResult;
   /** Move a unit to a board cell or bench slot. If occupied, the two units swap. Prep only. */
   move(uid: number, to: Pos): ActionResult;
+  /** SYS-002 강화 도박. 성공하면 별 +1, 실패하면 별 -1(1★은 유지). 3★ 불가. 전투 중에는 대기석 토끼만. */
+  enhance(uid: number): ActionResult;
+  /** 강화 비용과 성공 확률. 강화할 수 없는 토끼(3★, 없음)는 null. */
+  enhanceQuote(uid: number): { cost: number; chance: number } | null;
   sell(uid: number): ActionResult;
   /** v0.6 items: buy the shop's item offer into the bag; lock/unlock it; equip a bag item onto a unit (board or bench). Equipping is permanent. */
   buyItem(): ActionResult;
