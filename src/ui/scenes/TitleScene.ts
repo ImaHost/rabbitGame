@@ -6,6 +6,7 @@ import { UNITS, type Difficulty } from '../../game';
 import { TXT, INK_STROKE, text } from '../theme';
 import { Button, panel, rule } from '../widgets';
 import { DIFF_LABEL, diffDesc, getMeta, session, setDifficulty } from '../session';
+import { startRun } from '../startRun';
 
 const DIFFS: Difficulty[] = ['easy', 'normal', 'hard'];
 
@@ -70,7 +71,7 @@ export class TitleScene extends Phaser.Scene {
 
     // main buttons
     new Button(this, menuX, 493, 544, 88, '게임 시작', {
-      skin: 'gold', fontSize: 36, serif: true, onClick: () => this.scene.start('Game', { difficulty: session.difficulty }),
+      skin: 'gold', fontSize: 36, serif: true, onClick: () => startRun(this, session.difficulty),
     });
     new Button(this, menuX, 597, 544, 88, '토끼 마을 꾸미기', {
       skin: 'dark', fontSize: 27, icon: ART.icon.shard, iconSize: 36, sub: `클로버 ${meta.shards}개 보유 · 건물 업그레이드`, subSize: 24,

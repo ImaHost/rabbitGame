@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ART } from '../../art';
 import {
   COMBO_LABEL, ITEM_BY_ID, ITEMS_PER_UNIT, RELIC_BY_ID, UNIT_BY_ID, applyRunResult, createRun, saveMeta,
-  type ComboKind, type Difficulty, type GameEvent, type Pos, type RunController, type RunOptions, type RunSnapshot, type UnitInstance,
+  type ComboKind, type Difficulty, type GameEvent, type Pos, type RunController, type RunOptions, type RunSnapshot, type StartPerkId, type UnitInstance,
 } from '../../game';
 import { COL, TXT, INK_STROKE, deepen, style, text } from '../theme';
 import { Button, Toaster, slice } from '../widgets';
@@ -76,8 +76,11 @@ export class GameScene extends Phaser.Scene {
 
   constructor() { super('Game'); }
 
-  init(data: { difficulty?: Difficulty }) {
+  private startPerk?: StartPerkId;
+
+  init(data: { difficulty?: Difficulty; startPerk?: StartPerkId }) {
     this.difficulty = data?.difficulty ?? session.difficulty;
+    this.startPerk = data?.startPerk;
   }
 
   create() {
@@ -166,7 +169,10 @@ export class GameScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.input.keyboard?.off('keydown-ESC', cancelSkillPick));
     this.events.once('shutdown', () => { session.controller = null; this.ctl = null; });
 
-    const opts: RunOptions = { stageId: 'forest', difficulty: this.difficulty, seed: Date.now() % 2 ** 31, meta: getMeta() };
+    const opts: RunOptions = {
+      stageId: 'forest', difficulty: this.difficulty, seed: Date.now() % 2 ** 31,
+      meta: getMeta(), startPerk: this.startPerk,
+    };
     try {
       this.attach(createRun(opts));
     } catch (err) {
@@ -178,6 +184,7 @@ export class GameScene extends Phaser.Scene {
   private attach(ctl: RunController) {
     this.ctl = ctl;
     session.controller = ctl;
+    this.field.showStartPerk(ctl.getState().startPerk);
   }
 
   private showFatal(title: string, detail: string) {

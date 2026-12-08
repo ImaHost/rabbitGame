@@ -6,6 +6,7 @@ import { Bar, Button, panel, rule, slice } from '../widgets';
 import { ACTION, BAG, BASE, BENCH, BENCH_X, BOARD, BW, BX, CELL, CELL_W, DICE, FIELD, HUD_MARGIN, ITEM_CARD, LANE_Y0, LEFT, RIGHT, SHOP, SHOP_BTN, SHOP_CARD, TOP, W, ZONE, bagSlots, benchSlots, fieldY, shopCardX, shopCardY } from './layout';
 import type { Fx } from './fx';
 import { DICE_BATTLE_ATK_PER_PIP } from '../../game/constants';
+import { START_PERK_LABEL, type StartPerkId } from '../../game';
 
 export interface HudActions {
   rollDice(): void;
@@ -137,6 +138,7 @@ export class FieldFrame {
   readonly synergy: SynergyPanel;
   readonly bag: BagPanel;
   private relicLayer: Phaser.GameObjects.Container;
+  private relicTitle: Phaser.GameObjects.Text;
   private relicSig = '__init__';
   private baseBar: Bar;
   private baseText: Phaser.GameObjects.Text;
@@ -223,7 +225,7 @@ export class FieldFrame {
 
     // right block: relics (3 slots, one per relic wave) + bag
     panel(s, RIGHT.x0, RIGHT.y0, RIGHT.x1 - RIGHT.x0, RIGHT.y1 - RIGHT.y0).setDepth(5);
-    text(s, RIGHT.cx, RIGHT.y0 + 36, '유물', 22, TXT.main, { serif: true }).setDepth(6);
+    this.relicTitle = text(s, RIGHT.cx, RIGHT.y0 + 36, '유물', 22, TXT.main, { serif: true }).setDepth(6);
     this.relicLayer = s.add.container(0, 0).setDepth(6);
     this.bag = new BagPanel(s, actions);
 
@@ -268,6 +270,13 @@ export class FieldFrame {
       this.scene.tweens.add({ targets: c, x: c.x - 40 - Math.random() * 70, y: c.y - 50 + Math.random() * 100, angle: c.angle + 300, alpha: 0, duration: 520, ease: 'Quad.out', onComplete: () => c.destroy() });
     }
     this.scene.tweens.add({ targets: this.baseFlash, alpha: 0, duration: 450, ease: 'Quad.in' });
+  }
+
+  showStartPerk(id: StartPerkId | null) {
+    if (!id) return;
+    this.relicTitle.setX(RIGHT.x0 + 32).setOrigin(0, 0.5);
+    text(this.scene, RIGHT.x1 - 32, RIGHT.y0 + 36, `출발 준비 · ${START_PERK_LABEL[id].name}`,
+      22, TXT.goldDeep, { bold: true }).setOrigin(1, 0.5).setDepth(6);
   }
 
   update(st: Readonly<RunSnapshot>) {

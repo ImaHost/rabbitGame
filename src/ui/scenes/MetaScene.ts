@@ -11,6 +11,7 @@ import { COL, TXT, INK_STROKE, deepen, style, text } from '../theme';
 import { Button, Toaster, panel, rule, slice } from '../widgets';
 import { getMeta, session } from '../session';
 import { sfx } from '../../audio/sfx';
+import { startRun } from '../startRun';
 
 const UI_DEPTH = 500;
 const PANEL_X = 1150;
@@ -121,7 +122,7 @@ export class MetaScene extends Phaser.Scene {
       skin: 'dark', fontSize: 28, onClick: () => this.scene.start('Title'),
     }).setDepth(UI_DEPTH);
     new Button(this, 1712, 1005, 320, 72, '게임 시작', {
-      skin: 'gold', fontSize: 32, serif: true, onClick: () => this.scene.start('Game', { difficulty: session.difficulty }),
+      skin: 'gold', fontSize: 32, serif: true, onClick: () => startRun(this, session.difficulty),
     }).setDepth(UI_DEPTH);
     this.refreshAll(false);
     this.openPanel('townHall');
@@ -349,7 +350,9 @@ export class MetaScene extends Phaser.Scene {
       }
       row.add(s.add.text(108, -rhh / 2 + 12, `Lv.${i + 1}`, style(24, owned ? TXT.good : TXT.dim, { bold: true })));
       row.add(s.add.text(174, -rhh / 2 + 12, u.name, style(24, owned ? TXT.main : isNext ? TXT.main : TXT.dim, { bold: true })));
-      row.add(s.add.text(108, -rhh / 2 + 39, u.desc, style(23, owned ? TXT.dim : isNext ? TXT.gold : TXT.dim, { bold: true, wordWrap: { width: 418, useAdvancedWrap: true } })));
+      row.add(s.add.text(108, -rhh / 2 + 37, u.desc, style(22, owned ? TXT.dim : isNext ? TXT.gold : TXT.dim, {
+        bold: true, wordWrap: { width: 418, useAdvancedWrap: true },
+      })));
       // right: state
       const rx = PANEL_W - 44;
       if (owned) {

@@ -6,6 +6,7 @@ import { RELIC_BY_ID, type Difficulty } from '../../game';
 import { COL, TXT, INK_STROKE, text } from '../theme';
 import { Button, panel, rule } from '../widgets';
 import { DIFF_LABEL, getMeta, session } from '../session';
+import { startRun } from '../startRun';
 
 export interface ResultData {
   cleared: boolean;
@@ -89,7 +90,7 @@ export class ResultScene extends Phaser.Scene {
       skin: 'dark', fontSize: 28, icon: ART.icon.shard, iconSize: 36, onClick: () => this.scene.start('Meta'),
     });
     new Button(this, 1460, 956, 320, 88, '다시 하기', {
-      skin: 'gold', fontSize: 32, serif: true, onClick: () => this.scene.start('Game', { difficulty: data?.difficulty ?? session.difficulty }),
+      skin: 'gold', fontSize: 32, serif: true, onClick: () => startRun(this, data?.difficulty ?? session.difficulty),
     });
   }
 }
