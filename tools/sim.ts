@@ -5,6 +5,7 @@
 //   --difficulty easy|normal|hard (default easy)
 //   --meta none|full       (default none; full = every upgrade owned)
 //   --seed S               first seed (default 1); run i uses seed S+i
+//   --perk gold|hp|rareUnit|relic  출발 준비 pick (default gold; used only when the meta unlocks it)
 //   --set KEY=JSON         balance override for THIS sim only (repeatable), e.g. --set HP_GROWTH=1.10
 //                          --set 'DIFFICULTY_MULT={"easy":0.7}'   (objects merge one level deep)
 //   env DD_TUNE='{"HP_GROWTH":1.1}'  same as --set, applied first
@@ -15,13 +16,15 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRunWithTuning } from '../src/game/run';
 import { newMeta, UPGRADES } from '../src/game/index';
-import type { Difficulty, MetaState } from '../src/game/types';
+import type { Difficulty, MetaState, StartPerkId } from '../src/game/types';
 import type { TuningOverride } from '../src/game/tuning';
 import { playRun, type BotResult } from './bot';
 
 interface Args {
   runs: number; difficulty: Difficulty; meta: 'none' | 'full'; seed: number;
   overrides: Record<string, unknown>; report: boolean; label: string;
+  /** SYS-006 출발 준비 (default gold; only applies when the meta unlocks it) */
+  perk?: StartPerkId;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -43,6 +46,11 @@ function parseArgs(argv: string[]): Args {
         a.meta = m; break;
       }
       case '--seed': a.seed = parseInt(v(), 10); break;
+      case '--perk': {
+        const p = v();
+        if (p !== 'gold' && p !== 'hp' && p !== 'rareUnit' && p !== 'relic') throw new Error(`bad perk ${p}`);
+        a.perk = p; break;
+      }
       case '--set': {
         const kv = v();
         const eq = kv.indexOf('=');
@@ -69,13 +77,13 @@ export interface Summary {
   avgShards: number; stuck: number; ms: number;
 }
 
-export function simulate(a: Pick<Args, 'runs' | 'difficulty' | 'meta' | 'seed' | 'overrides'>): Summary {
+export function simulate(a: Pick<Args, 'runs' | 'difficulty' | 'meta' | 'seed' | 'overrides' | 'perk'>): Summary {
   const meta: MetaState = newMeta();
   if (a.meta === 'full') meta.owned = UPGRADES.map(u => u.id);
   const t0 = Date.now();
   const results: BotResult[] = [];
   for (let i = 0; i < a.runs; i++) {
-    const run = createRunWithTuning({ stageId: 'forest', difficulty: a.difficulty, seed: a.seed + i, meta },
+    const run = createRunWithTuning({ stageId: 'forest', difficulty: a.difficulty, seed: a.seed + i, meta, startPerk: a.perk ?? 'gold' },
       a.overrides as TuningOverride);
     results.push(playRun(run));
   }

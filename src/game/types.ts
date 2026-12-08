@@ -161,7 +161,16 @@ export interface MetaEffect {
   unlockUnits?: string[];            // unit ids added to the shop pool (v0.6: 10 of the 20 bunnies start locked)
   itemDiscount?: number;             // gold off every item (min price 1)
   bagSlots?: number;                 // v0.6 (logic agent): extra item bag slots (market 'bagPlus')
+  startPerk?: StartPerkId;           // SYS-006: unlocks a 출발 준비 option picked at run start
 }
+/** SYS-006 출발 준비: one option picked at run start from those unlocked by village upgrades. */
+export type StartPerkId = 'gold' | 'hp' | 'rareUnit' | 'relic';
+export const START_PERK_LABEL: Record<StartPerkId, { name: string; desc: string }> = {
+  gold: { name: '당근 꾸러미', desc: '시작 골드 +10' },
+  hp: { name: '돌담', desc: '마을 체력 +5' },
+  rareUnit: { name: '신병', desc: '레어 토끼 1마리와 함께 시작' },
+  relic: { name: '마을 보물', desc: '유물 1개를 무작위로 받고 시작' },
+};
 export interface UpgradeDef {
   id: string;
   branch: UpgradeBranch;
@@ -284,6 +293,8 @@ export interface RunSnapshot {
   bagSlots: number;
   unlockedUnits: string[];           // v0.6: unit ids that can appear in the shop this run
   villageSkills: Record<VillageSkillId, number>;  // SYS-004: 이번 전투에 남은 사용 횟수 (전투 시작 때 채워짐)
+  /** SYS-006: the 출발 준비 applied to this run (null = none) */
+  startPerk: StartPerkId | null;
 }
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
@@ -359,6 +370,8 @@ export interface RunOptions {
   difficulty: Difficulty;
   seed: number;
   meta: MetaState;
+  /** SYS-006: the 출발 준비 pick; ignored unless the meta unlocks it */
+  startPerk?: StartPerkId;
 }
 
 // ---- meta progression ---------------------------------------------------------

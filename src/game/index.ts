@@ -1,9 +1,9 @@
 // PUBLIC API of the game-logic package.
 // Signatures here are the contract; do not change them. Internals: run.ts, combat.ts, dice.ts, shop.ts,
 // progression.ts, rng.ts, tuning.ts.
-import type { ActionResult, Difficulty, KeyValueStore, MetaState, RunController, RunOptions, RunSnapshot } from './types';
+import type { ActionResult, Difficulty, KeyValueStore, MetaState, RunController, RunOptions, RunSnapshot, StartPerkId } from './types';
 import { Run } from './run';
-import { applyResult, buy, canBuy, freshMeta, parseMeta } from './progression';
+import { applyResult, buy, canBuy, freshMeta, parseMeta, sumMetaEffects } from './progression';
 export * from './types';
 export { UNITS, UNIT_BY_ID } from './data/units';
 export { ENEMIES, ENEMY_BY_ID } from './data/enemies';
@@ -22,6 +22,8 @@ export { SPAWN_Y, BASE_LINE, QUEUE_GAP } from './combat';
 export function createRun(opts: RunOptions): RunController {
   return new Run(opts);
 }
+/** SYS-006: 출발 준비 options this meta has unlocked (pass one as RunOptions.startPerk). */
+export function unlockedStartPerks(meta: MetaState): StartPerkId[] { return sumMetaEffects(meta.owned).startPerks; }
 export function newMeta(): MetaState {
   return freshMeta();
 }

@@ -15,16 +15,18 @@ export const RELIC_BY_ID: Record<string, RelicDef> = Object.fromEntries(RELICS.m
 export const UPGRADES: UpgradeDef[] = [
   // townHall 마을 회관
   { id: 'unseal', branch: 'record', name: '마을 회관 건설', desc: '마을 건물을 지을 수 있게 됩니다', cost: 1, requires: [], effect: {} },
+  { id: 'perkRelic', branch: 'record', name: '출발 준비: 마을 보물', desc: '출발 준비에 "유물 1개를 무작위로 받고 시작" 추가', cost: 20, requires: ['unseal'], effect: { startPerk: 'relic' } },
   // carrotBarn 당근 창고
   { id: 'startGold', branch: 'supply', name: '당근 비상금', desc: '시작 골드 +5', cost: 8, requires: ['unseal'], effect: { startGold: 5 } },
-  { id: 'startGold2', branch: 'supply', name: '당근 저장고', desc: '시작 골드 +5 (총 +10)', cost: 20, requires: ['startGold'], effect: { startGold: 5 } },
+  { id: 'startGold2', branch: 'supply', name: '출발 준비: 당근 꾸러미', desc: '출발 준비에 "시작 골드 +10" 추가', cost: 20, requires: ['startGold'], effect: { startPerk: 'gold' } },
   // fence 울타리
   { id: 'baseHp', branch: 'supply', name: '울타리 보강', desc: '마을 체력 +5', cost: 12, requires: ['unseal'], effect: { baseHp: 5 } },
-  { id: 'baseHp2', branch: 'supply', name: '돌담 울타리', desc: '마을 체력 +5 (총 +10)', cost: 25, requires: ['baseHp'], effect: { baseHp: 5 } },
+  { id: 'baseHp2', branch: 'supply', name: '출발 준비: 돌담', desc: '출발 준비에 "마을 체력 +5" 추가', cost: 25, requires: ['baseHp'], effect: { startPerk: 'hp' } },
   // trainingYard 훈련장
   { id: 'deploy1', branch: 'command', name: '지휘 한도 I', desc: '배치 한도 +1 (6→7)', cost: 10, requires: ['unseal'], effect: { deployCap: 1 } },
   { id: 'deploy2', branch: 'command', name: '지휘 한도 II', desc: '배치 한도 +1 (7→8)', cost: 25, requires: ['deploy1'], effect: { deployCap: 1 } },
   { id: 'benchPlus', branch: 'command', name: '대기 천막', desc: '대기석 +1 (6→7)', cost: 18, requires: ['deploy2'], effect: { benchSlots: 1 } },
+  { id: 'perkRecruit', branch: 'command', name: '출발 준비: 신병', desc: '출발 준비에 "레어 토끼 1마리와 함께 시작" 추가', cost: 20, requires: ['benchPlus'], effect: { startPerk: 'rareUnit' } },
   // market 잡화점
   { id: 'freeShopReroll', branch: 'shop', name: '단골 손님', desc: '웨이브마다 상점 무료 리롤 1회', cost: 15, requires: ['unseal'], effect: { freeShopRerollsPerWave: 1 } },
   { id: 'itemDiscount', branch: 'shop', name: '도매 계약', desc: '모든 아이템 가격 -1 골드 (최소 1)', cost: 20, requires: ['freeShopReroll'], effect: { itemDiscount: 1 } },
@@ -48,10 +50,10 @@ export const UPGRADE_BY_ID: Record<string, UpgradeDef> = Object.fromEntries(UPGR
 
 /** The village map, in display order. `levels` are UpgradeDef ids bought in order. */
 export const BUILDINGS: BuildingDef[] = [
-  { id: 'townHall', name: '마을 회관', desc: '마을의 중심. 다른 건물을 지으려면 먼저 세워야 합니다.', levels: ['unseal'] },
+  { id: 'townHall', name: '마을 회관', desc: '마을의 중심. 다른 건물을 지으려면 먼저 세워야 합니다.', levels: ['unseal', 'perkRelic'] },
   { id: 'carrotBarn', name: '당근 창고', desc: '런을 시작할 때 골드를 더 받습니다.', levels: ['startGold', 'startGold2'] },
   { id: 'fence', name: '울타리', desc: '마을 체력이 늘어납니다.', levels: ['baseHp', 'baseHp2'] },
-  { id: 'trainingYard', name: '훈련장', desc: '배치 한도와 대기석이 늘어납니다.', levels: ['deploy1', 'deploy2', 'benchPlus'] },
+  { id: 'trainingYard', name: '훈련장', desc: '배치 한도와 대기석이 늘어납니다.', levels: ['deploy1', 'deploy2', 'benchPlus', 'perkRecruit'] },
   { id: 'market', name: '잡화점', desc: '상점 리롤, 아이템 할인, 가방 칸.', levels: ['freeShopReroll', 'itemDiscount', 'bagPlus'] },
   { id: 'cloverShrine', name: '클로버 신전', desc: '주사위 재굴림, 족보 보너스, 네 번째 주사위.', levels: ['freeDiceReroll', 'comboBonus', 'fourthDie'] },
   { id: 'library', name: '도서관', desc: '높은 등급 유닛을 연구합니다.', levels: ['unlockUnique', 'unlockLegendary', 'legendaryOdds', 'legendRecruit'] },

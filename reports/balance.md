@@ -1622,3 +1622,83 @@ wave 19 |   40 #####
 wave 20 |  130 ################
 clear   |  308 #####################################
 ```
+
+## 2026-12-08T12:55:45.042Z — normal / meta none — SYS-006 출발 준비(gold)
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 18.4%** (92/500)
+- wave reached: mean 18.83, median 19
+- avg total gold earned: 307.2; avg final shop level: 6.00
+- avg units by star at end: 1★ 4.11, 2★ 5.55, 3★ 1.71
+- avg shards earned: 33.75; stuck battles: 0
+
+```
+wave 12 |    1 
+wave 13 |    1 
+wave 14 |    9 #
+wave 15 |   12 #
+wave 16 |   28 ###
+wave 17 |   28 ###
+wave 18 |   80 ##########
+wave 19 |   98 ############
+wave 20 |  151 ##################
+clear   |   92 ###########
+```
+
+## 2026-12-08T12:55:46.184Z — easy / meta none — SYS-006 출발 준비(gold)
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 61.6%** (308/500)
+- wave reached: mean 19.77, median 20
+- avg total gold earned: 327.9; avg final shop level: 6.00
+- avg units by star at end: 1★ 3.92, 2★ 5.18, 3★ 2.07
+- avg shards earned: 31.29; stuck battles: 0
+
+```
+wave  9 |    1 
+wave 14 |    2 
+wave 15 |    1 
+wave 16 |    5 #
+wave 17 |    2 
+wave 18 |   11 #
+wave 19 |   40 #####
+wave 20 |  130 ################
+clear   |  308 #####################################
+```
+
+## 2026-12-08T12:55:48.945Z — easy / meta full — SYS-006 출발 준비(gold)
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 100.0%** (500/500)
+- wave reached: mean 20.00, median 20
+- avg total gold earned: 587.2; avg final shop level: 6.00
+- avg units by star at end: 1★ 7.71, 2★ 7.14, 3★ 0.05
+- avg shards earned: 39.97; stuck battles: 0
+
+```
+clear   |  500 ############################################################
+```
+
+## 2026-12-08T12:55:49.411Z — hard / meta full — SYS-006 출발 준비(gold)
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 63.2%** (316/500)
+- wave reached: mean 19.24, median 20
+- avg total gold earned: 563.2; avg final shop level: 6.00
+- avg units by star at end: 1★ 8.17, 2★ 6.66, 3★ 0.07
+- avg shards earned: 62.43; stuck battles: 0
+
+```
+wave 10 |    2 
+wave 11 |    2 
+wave 12 |    1 
+wave 13 |    6 #
+wave 14 |   12 #
+wave 15 |   11 #
+wave 16 |   13 ##
+wave 17 |    9 #
+wave 18 |   29 ###
+wave 19 |   30 ####
+wave 20 |   69 ########
+clear   |  316 ######################################
+```

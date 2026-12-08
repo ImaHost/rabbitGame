@@ -21,6 +21,9 @@ export const VILLAGE_CHEER_ASPD = 0.3;      // 응원: 보드 토끼 공격 속�
 export const VILLAGE_CHEER_SEC = 6;
 // SYS-005 전투 주사위: 굴린 주사위 하나를 골드 대신 이번 웨이브 공격력으로 바꿈(눈 1개당 %)
 export const DICE_BATTLE_ATK_PER_PIP = 0.04;
+// SYS-006 출발 준비: 런 시작 때 해금된 것 중 하나를 고름
+export const START_PERK_GOLD = 10;
+export const START_PERK_HP = 5; // 봇 기준 체력이 골드·유물·레어보다 셈 (10이면 hard/full 71%)
 /** % odds per shop level (index 0 = lv1). Order: common, rare, magic, unique, legendary */
 export const SHOP_ODDS: number[][] = [
   [100, 0, 0, 0, 0],

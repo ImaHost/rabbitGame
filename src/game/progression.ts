@@ -1,5 +1,5 @@
 // Meta progression: upgrade effects, buy rules, persistence helpers, run results (SPEC §Meta, §Shards).
-import type { ActionResult, Difficulty, MetaState, Rarity, RunSnapshot } from './types';
+import type { ActionResult, Difficulty, MetaState, Rarity, RunSnapshot, StartPerkId } from './types';
 import { UPGRADE_BY_ID } from './data/meta';
 import { STARTER_UNIT_IDS, UNITS, UNIT_BY_ID } from './data/units';
 
@@ -18,6 +18,8 @@ export interface MetaTotals {
   unlockUnits: string[];
   itemDiscount: number;
   bagSlots: number;
+  /** SYS-006: 출발 준비 options unlocked by village upgrades, in UPGRADES order */
+  startPerks: StartPerkId[];
 }
 
 export const BASE_UNLOCKED: readonly Rarity[] = ['common', 'rare', 'magic'];
@@ -27,7 +29,7 @@ export function sumMetaEffects(owned: readonly string[]): MetaTotals {
   const t: MetaTotals = {
     startGold: 0, baseHp: 0, deployCap: 0, benchSlots: 0, freeShopRerollsPerWave: 0, freeDiceRerollsPerWave: 0,
     comboBonusPct: 0, extraDice: 0, legendaryBonusPct: 0, unlocked: new Set(BASE_UNLOCKED),
-    unlockUnits: [], itemDiscount: 0, bagSlots: 0,
+    unlockUnits: [], itemDiscount: 0, bagSlots: 0, startPerks: [],
   };
   const seen = new Set<string>();
   for (const id of owned) {
@@ -49,6 +51,7 @@ export function sumMetaEffects(owned: readonly string[]): MetaTotals {
     for (const id of e.unlockUnits ?? []) if (UNIT_BY_ID[id] && !t.unlockUnits.includes(id)) t.unlockUnits.push(id);
     t.itemDiscount += e.itemDiscount ?? 0;
     t.bagSlots += e.bagSlots ?? 0;
+    if (e.startPerk && !t.startPerks.includes(e.startPerk)) t.startPerks.push(e.startPerk);
   }
   return t;
 }

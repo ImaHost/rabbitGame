@@ -3,7 +3,7 @@
 import { computeSynergies, enemySpeedMult, synergyMods } from './data/synergies';
 import type {
   ActionResult, Difficulty, EnemyInstance, GameEvent, ItemInstance, ItemOffer, Pos, Rarity, RunController, RunOptions,
-  RunSnapshot, ShopOffer, SpawnDef, StageDef, Star, UnitDef, UnitInstance, VillageSkillId,
+  RunSnapshot, ShopOffer, SpawnDef, StageDef, Star, StartPerkId, UnitDef, UnitInstance, VillageSkillId,
 } from './types';
 import { LANES, RARITIES, ROWS } from './types';
 import { HIDDEN_RECIPES, UNIT_BY_ID } from './data/units';
@@ -188,6 +188,7 @@ export class Run implements RunController {
       bagSlots: T.BAG_SLOTS + m.bagSlots,
       unlockedUnits,
       villageSkills: { carrotBomb: 0, cheer: 0 },
+      startPerk: null,
     };
     this.updateOdds();
     // free starter unit so a run can never begin with an empty board (random common, invested 0)
@@ -196,6 +197,7 @@ export class Run implements RunController {
       const starter = commons[Math.floor(this.rng.next() * commons.length) % commons.length];
       this.s.units.push(this.makeUnit(starter.id, 1, { kind: 'board', lane: 2, row: 4 }, 0));
     }
+    if (opts.startPerk && m.startPerks.includes(opts.startPerk)) this.applyStartPerk(opts.startPerk);
     this.startPrep();
   }
 
@@ -912,13 +914,31 @@ export class Run implements RunController {
     const s = this.s;
     if (s.phase !== 'reward' || !s.relicChoices) return fail(MSG.notReward);
     if (!s.relicChoices.includes(id) || s.relics.includes(id)) return fail(MSG.badRelic);
-    s.relics.push(id);
-    if (id === 'guardianBell') { s.baseHpMax += RELIC_GUARDIAN_BELL_HP; s.baseHp += RELIC_GUARDIAN_BELL_HP; }
-    if (id === 'starRibbon') this.updateOdds();
+    this.grantRelic(id);
     s.relicChoices = null;
     s.wave += 1;
     this.startPrep();
     return OK;
+  }
+
+  private grantRelic(id: string): void {
+    const s = this.s;
+    s.relics.push(id);
+    if (id === 'guardianBell') { s.baseHpMax += RELIC_GUARDIAN_BELL_HP; s.baseHp += RELIC_GUARDIAN_BELL_HP; }
+    if (id === 'starRibbon') this.updateOdds();
+  }
+
+  /** SYS-006 출발 준비 (the caller checked that the meta unlocks it). */
+  private applyStartPerk(p: StartPerkId): void {
+    const s = this.s, T = this.T;
+    s.startPerk = p;
+    if (p === 'gold') s.gold += T.START_PERK_GOLD;
+    else if (p === 'hp') { s.baseHpMax += T.START_PERK_HP; s.baseHp += T.START_PERK_HP; }
+    else if (p === 'relic') this.grantRelic(this.rng.pick(RELICS).id);
+    else {
+      const rares = this.pool.rare;
+      if (rares.length) s.units.push(this.makeUnit(this.rng.pick(rares).id, 1, { kind: 'bench', slot: this.firstFreeBench() }, 0));
+    }
   }
 
   // =========================================================================== test/debug hooks (not part of RunController)

@@ -317,14 +317,16 @@ The meta building market level 2 gives −1 gold on every item (min 1).
 
 | building | levels (cost) |
 |---|---|
-| townHall 마을 회관 | unseal 1 |
-| carrotBarn 당근 창고 | startGold 8 (+5) → startGold2 20 (+5) |
-| fence 울타리 | baseHp 12 (+5) → baseHp2 25 (+5) |
-| trainingYard 훈련장 | deploy1 10 → deploy2 25 → benchPlus 18 (+1 bench, 6→7) |
+| townHall 마을 회관 | unseal 1 → perkRelic 20 (출발 준비: 유물 1개 무작위) |
+| carrotBarn 당근 창고 | startGold 8 (+5) → startGold2 20 (출발 준비: 골드 +10) |
+| fence 울타리 | baseHp 12 (+5) → baseHp2 25 (출발 준비: 마을 체력 +5) |
+| trainingYard 훈련장 | deploy1 10 → deploy2 25 → benchPlus 18 (+1 bench, 6→7) → perkRecruit 20 (출발 준비: 레어 토끼 1마리) |
 | market 잡화점 | freeShopReroll 15 → itemDiscount 20 (items −1 gold) → bagPlus 15 (+1 bag slot) |
 | cloverShrine 클로버 신전 | freeDiceReroll 12 → comboBonus 20 → fourthDie 60 |
 | library 도서관 | unlockUnique 15 → unlockLegendary 40 → legendaryOdds 30 → legendRecruit 50 (unlocks haneul, dalqueen) |
 | bunnySchool 토끼 학교 | school1 8 (gamja, jwinun) → school2 15 (hodu, somsatang) → school3 25 (bangul, kkuldanji) → school4 40 (bawi, dalbit) |
+
+SYS-006 출발 준비: 위의 "출발 준비" 업그레이드는 능력치 대신 선택지를 해금합니다. 런 시작 때 해금된 것 중 하나를 `RunOptions.startPerk`로 고르고(해금 안 된 값은 무시), 적용된 값은 `RunSnapshot.startPerk`. 해금 목록은 `unlockedStartPerks(meta)`.
 
 - **Upgrades:** `UPGRADES` keeps every UpgradeDef (old + new). `BUILDINGS` lists the buildings. Each UpgradeDef gets `branch` = its building's old branch or 'recruit'.
 - **Saves:** MetaState stays version 1.

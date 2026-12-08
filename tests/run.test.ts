@@ -44,13 +44,13 @@ describe('run flow', () => {
   it('meta effects are applied at createRun', () => {
     const meta = metaWith(...UPGRADES.map(u => u.id));
     const s = createRun({ stageId: 'forest', difficulty: 'easy', seed: 3, meta }).getState();
-    expect(s.baseHpMax).toBe(30);       // v0.6: fence L1 + L2
+    expect(s.baseHpMax).toBe(25);       // fence L1 (SYS-006: L2는 출발 준비 선택지)
     expect(s.deployCap).toBe(8);
     expect(s.benchSlots).toBe(7);
     expect(s.bagSlots).toBe(5);
     expect(s.unlockedUnits.length).toBe(20);
     expect(s.dice.values.length).toBe(4);
-    expect(s.gold).toBe(10 + s.dice.baseGold + s.dice.comboGold); // v0.6: carrot barn L1 + L2
+    expect(s.gold).toBe(5 + s.dice.baseGold + s.dice.comboGold); // carrot barn L1 (SYS-006: L2는 출발 준비 선택지)
     expect(s.dice.freeRerollsLeft).toBe(2);
     expect(s.shop.freeRerollsLeft).toBeGreaterThanOrEqual(1);
   });
