@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "python3 tools/subset_fonts.py && tsc --noEmit && vite build",
@@ -10,13 +11,17 @@
     "sim": "tsx tools/sim.ts",
     "status": "tsx tools/status.ts",
     "typecheck": "tsc --noEmit",
-    "fonts": "python3 tools/subset_fonts.py"
+    "fonts": "python3 tools/subset_fonts.py",
+    "desktop": "npm run build && electron .",
+    "desktop:pack": "npm run build && electron-packager . BunnyDiceDefense --platform=win32 --arch=x64 --out=release --overwrite --ignore=\"^/(?!dist|desktop|package.json)\""
   },
   "dependencies": {
     "phaser": "^4.2.1"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "@types/node": "^26.6.11",
+    "electron": "^45.6.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",

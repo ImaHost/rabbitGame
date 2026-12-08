@@ -17,6 +17,7 @@ Phaser 4 + TypeScript + Vite. All player-facing text is Korean.
 - `npm test` — vitest (game logic)
 - `npm run sim -- --runs 500 --difficulty easy --meta none|full` — headless balance bot; `--set KEY=JSON` tries a constant without editing it
 - `npm run fonts` — re-subset fonts after adding new Korean strings
+- `npm run desktop` — build and open the Electron desktop app (`desktop/`, serves dist/ over app://); `npm run desktop:pack` → `release/BunnyDiceDefense-win32-x64/`. `DD_SMOKE=<png>` makes it capture after load and exit 1 on console errors
 - `npx tsx tools/fuzz.ts 200` — logic fuzzer with invariants; `python3 tools/ui_fuzz.py` — random taps on the built UI (needs `npx vite preview --port 4173`)
 - `python3 tools/gameicons.py` — regenerate src/art/gameicons.ts from vendor/game-icons (CC BY 3.0, keep CREDITS.md in sync)
 

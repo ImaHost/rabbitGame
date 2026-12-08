@@ -1,12 +1,16 @@
 // Procedural sound effects with WebAudio — no audio files. Call sfx.unlock() from the first pointer event.
 type Wave = OscillatorType;
 const MUTE_KEY = 'dicedef.ui.muted';
+const VOLUME_KEY = 'dicedef.ui.volume';
 
 class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   muted = (() => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; } })();
+  /** 0–1, settings screen slider (ENV-002) */
+  volume = (() => { try { const v = parseFloat(localStorage.getItem(VOLUME_KEY) ?? ''); return v >= 0 && v <= 1 ? v : 1; } catch { return 1; } })();
   private last = new Map<string, number>();
+  private gain() { return this.muted ? 0 : 0.45 * this.volume; }
 
   unlock() {
     if (!this.ctx) {
@@ -15,7 +19,7 @@ class Sfx {
         if (!AC) return;
         this.ctx = new AC();
         this.master = this.ctx!.createGain();
-        this.master.gain.value = this.muted ? 0 : 0.45;
+        this.master.gain.value = this.gain();
         this.master.connect(this.ctx!.destination);
       } catch { this.ctx = null; return; }
     }
@@ -24,7 +28,12 @@ class Sfx {
   setMuted(m: boolean) {
     this.muted = m;
     try { localStorage.setItem(MUTE_KEY, m ? '1' : '0'); } catch { /* ignore */ }
-    if (this.master) this.master.gain.value = m ? 0 : 0.45;
+    if (this.master) this.master.gain.value = this.gain();
+  }
+  setVolume(v: number) {
+    this.volume = Math.min(1, Math.max(0, v || 0));
+    try { localStorage.setItem(VOLUME_KEY, String(this.volume)); } catch { /* ignore */ }
+    if (this.master) this.master.gain.value = this.gain();
   }
   /** rate-limit very frequent sounds (hits) */
   private ok(name: string, gapMs: number) {
