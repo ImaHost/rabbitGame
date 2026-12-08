@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ART } from '../../art';
-import { COMBO_LABEL, ITEM_BY_ID, RARITY_LABEL, RELIC_BY_ID, SYNERGIES, SYNERGY_BY_ID, UNIT_BY_ID, UNITS, LANES, ROWS, synergyOfRole, type ComboKind, type ItemDef, type ItemInstance, type ItemOffer, type RunSnapshot, type ShopOffer, type SynergyId } from '../../game';
+import { COMBO_LABEL, ITEM_BY_ID, RARITY_LABEL, RELIC_BY_ID, SYNERGIES, SYNERGY_BY_ID, UNIT_BY_ID, UNITS, LANES, ROWS, synergyOfOrigin, synergyOfRole, type ComboKind, type ItemDef, type ItemInstance, type ItemOffer, type RunSnapshot, type ShopOffer, type SynergyId } from '../../game';
 import { COL, COMBO_COL, SHOP_RARITY_COLOR, TXT, INK_STROKE, bright, deepen, hexStr, style, text } from '../theme';
 import { Bar, Button, panel, rule, slice } from '../widgets';
 import { ACTION, BAG, BASE, BENCH, BENCH_X, BOARD, BW, BX, CELL, CELL_W, DICE, FIELD, HUD_MARGIN, ITEM_CARD, LANE_Y0, LEFT, RIGHT, SHOP, SHOP_BTN, SHOP_CARD, TOP, W, ZONE, bagSlots, benchSlots, fieldY, shopCardX, shopCardY } from './layout';
@@ -315,9 +315,11 @@ export class FieldFrame {
 }
 
 // ---------------------------------------------------------------- synergy column (left)
-const SYN_Y0 = LEFT.y0 + 104, SYN_STEP = 64, SYN_W = 178, SYN_H = 56, SYN_COLS = 3;
-const synX = (i: number) => (LEFT.x0 + LEFT.x1) / 2 + (i % SYN_COLS - 1) * (SYN_W + 8);
-const synY = (i: number) => SYN_Y0 + Math.floor(i / SYN_COLS) * SYN_STEP;
+const SYN_H = 56;
+const SYN_GROUPS = [
+  { title: '직업', origins: false, cols: 3, width: 174, y: LEFT.y0 + 74 },
+  { title: '출신', origins: true, cols: 4, width: 130, y: LEFT.y0 + 248 },
+];
 
 export class SynergyPanel {
   private rows = new Map<SynergyId, { bg: Phaser.GameObjects.Rectangle; gem: Phaser.GameObjects.Arc; name: Phaser.GameObjects.Text; count: Phaser.GameObjects.Text; pips: Phaser.GameObjects.Arc[]; glow: Phaser.GameObjects.Rectangle }>();
@@ -326,19 +328,27 @@ export class SynergyPanel {
 
   constructor(private scene: Phaser.Scene) {
     const s = scene;
-    SYNERGIES.forEach((def, i) => {
-      const y = synY(i), X = synX(i);
-      const glow = s.add.rectangle(X, y, SYN_W + 6, SYN_H + 6, def.color, 0.0).setDepth(5);
-      const bg = s.add.rectangle(X, y, SYN_W, SYN_H, 0xefe5d0, 1).setStrokeStyle(2, 0xcdb48e, 1).setDepth(5);
-      const gem = s.add.circle(X - 72, y - 10, 9, def.color, 0.35).setStrokeStyle(2, 0x4a2c1a, 0.9).setDepth(6);
-      const name = text(s, X - 57, y - 10, def.name, 20, TXT.dim, { bold: true }).setOrigin(0, 0.5).setDepth(6);
-      const count = text(s, X - 78, y + 14, '', 20, TXT.faint, { bold: true }).setOrigin(0, 0.5).setDepth(6);
-      // one pip per tier threshold (right side)
-      const pips = def.need.map((_, k) => s.add.circle(X + 74 - (def.need.length - 1 - k) * 15, y + 14, 5, def.color, 0.2).setStrokeStyle(1.5, 0x4a2c1a, 0.8).setDepth(6));
-      bg.setInteractive({ useHandCursor: true });
-      bg.on('pointerup', () => this.showTip(def.id, y));
-      this.rows.set(def.id, { bg, gem, name, count, pips, glow });
-    });
+    for (const { title, origins, cols, width, y: titleY } of SYN_GROUPS) {
+      const cx = (LEFT.x0 + LEFT.x1) / 2;
+      const stride = width + 10;
+      const x0 = cx - (cols - 1) * stride / 2;
+      text(s, x0 - width / 2, titleY, title, 20, TXT.main, { serif: true }).setOrigin(0, 0.5).setDepth(6);
+      SYNERGIES.filter(def => Boolean(def.origins?.length) === origins).forEach((def, i) => {
+        const x = x0 + (i % cols) * stride;
+        const y = titleY + 44 + Math.floor(i / cols) * 64;
+        const left = x - width / 2, right = x + width / 2;
+        const glow = s.add.rectangle(x, y, width + 6, SYN_H + 6, def.color, 0).setDepth(5);
+        const bg = s.add.rectangle(x, y, width, SYN_H, 0xefe5d0, 1).setStrokeStyle(2, 0xcdb48e, 1).setDepth(5);
+        const gem = s.add.circle(left + 17, y - 10, 9, def.color, 0.35).setStrokeStyle(2, 0x4a2c1a, 0.9).setDepth(6);
+        const name = text(s, left + 32, y - 10, def.name, 20, TXT.dim, { bold: true }).setOrigin(0, 0.5).setDepth(6);
+        const count = text(s, left + 11, y + 14, '', 20, TXT.faint, { bold: true }).setOrigin(0, 0.5).setDepth(6);
+        // 달성 단계마다 오른쪽 점 하나를 채운다.
+        const pips = def.need.map((_, k) => s.add.circle(right - 15 - (def.need.length - 1 - k) * 15, y + 14, 5, def.color, 0.2).setStrokeStyle(1.5, 0x4a2c1a, 0.8).setDepth(6));
+        bg.setInteractive({ useHandCursor: true });
+        bg.on('pointerup', () => this.showTip(def.id));
+        this.rows.set(def.id, { bg, gem, name, count, pips, glow });
+      });
+    }
     s.input.on('pointerdown', (_p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (this.tip && !over.some(o => [...this.rows.values()].some(r => r.bg === o))) this.hideTip();
     });
@@ -369,19 +379,19 @@ export class SynergyPanel {
     }
   }
 
-  private showTip(id: SynergyId, y: number) {
+  private showTip(id: SynergyId) {
     const was = this.tip?.getData('id');
     this.hideTip();
     if (was === id) return;
     const s = this.scene, def = SYNERGY_BY_ID[id];
-    const members = UNITS.filter(u => !u.hidden && synergyOfRole(u.role)?.id === id).map(u => u.name).join(' · ');
+    const members = UNITS.filter(u => !u.hidden && (def.roles.includes(u.role) || def.origins?.includes(u.origin)))
+      .map(u => u.name).join(' · ');
     const lines = def.need.map((n, i) => `(${n}명) ${def.desc[i]}`).join('\n');
     const w = 380;
     const body = s.add.text(16, 46, `${lines}\n\n유닛: ${members}\n서로 다른 유닛만 셉니다 (같은 유닛·별은 1명)`, style(20, TXT.main, { wordWrap: { width: w - 32, useAdvancedWrap: true }, lineSpacing: 4 }));
     const h = body.height + 62;
     const bg = slice(s, w / 2, h / 2, w, h, 'panel');
     const title = s.add.text(16, 14, `${def.name} 시너지`, style(22, deepen(def.color, 0.45), { serif: true }));
-    void y;
     this.tip = s.add.container(LEFT.x0 + 8, FIELD.y1 - h - 8, [bg, title, body]).setDepth(HUD_DEPTH + 20).setData('id', id);
     this.tip.setAlpha(0); s.tweens.add({ targets: this.tip, alpha: 1, duration: 120 });
   }
@@ -760,12 +770,24 @@ class ShopCard {
     const rarityBadge = s.add.graphics();
     rarityBadge.fillStyle(SHOP_RARITY_COLOR[r], 1).fillRoundedRect(rar.x - 3, rar.y, rar.width + 6, rar.height, 5);
     this.content.add([frame, window, portrait, buyPlate, name, coin, this.priceText, rarityBadge, rar]);
-    const syn = def ? synergyOfRole(def.role) : undefined;
-    if (syn) {
-      this.content.add(s.add.text(w / 2 - 11, winBot - 2, syn.name, style(20, TXT.main, { backgroundColor: hexStr(syn.color) })).setOrigin(1, 1));
-    }
-    if (o.guaranteed) {
-      this.content.add(s.add.text(-w / 2 + 11, winBot - 2, '확정', style(20, TXT.main, { backgroundColor: '#F5D98D' })).setOrigin(0, 1));
+    const guaranteed = o.guaranteed
+      ? s.add.text(-w / 2 + 11, winBot - 2, '확정', style(20, TXT.main, { backgroundColor: '#F5D98D' })).setOrigin(0, 1)
+      : null;
+    if (guaranteed) this.content.add(guaranteed);
+    const role = def ? synergyOfRole(def.role) : undefined;
+    const origin = def ? synergyOfOrigin(def.origin) : undefined;
+    const tagX = w / 2 - 11, tagY = winBot - 2;
+    const roleTag = role ? s.add.text(tagX, tagY, role.name, style(20, TXT.main, { backgroundColor: hexStr(role.color) })).setOrigin(1, 1) : null;
+    if (roleTag) this.content.add(roleTag);
+    if (origin) {
+      const originTag = s.add.text(tagX, tagY, origin.name, style(20, origin.id === 'night' ? TXT.cream : TXT.main, { backgroundColor: hexStr(origin.color) })).setOrigin(1, 1);
+      const minX = guaranteed ? guaranteed.x + guaranteed.width + 4 : -w / 2 + 11;
+      if (tagX - originTag.width - (roleTag ? roleTag.width + 4 : 0) >= minX) {
+        roleTag?.setX(tagX - originTag.width - 4);
+        this.content.add(originTag);
+      } else {
+        originTag.destroy();
+      }
     }
     this.lockBtn.setPosition(w / 2 - 22, winTop + 16);
     this.lockImg.setAlpha(o.locked ? 1 : 0.5);

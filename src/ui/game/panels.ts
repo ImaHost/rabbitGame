@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ART } from '../../art';
-import { C, COMBO_INFO, ITEM_BY_ID, ITEMS_PER_UNIT, RARITIES, RARITY_LABEL, RELIC_BY_ID, ROLE_LABEL, synergyOfRole, UNIT_BY_ID, type RunController, type RunSnapshot, type UnitInstance } from '../../game';
+import { C, COMBO_INFO, ITEM_BY_ID, ITEMS_PER_UNIT, ORIGIN_LABEL, RARITIES, RARITY_LABEL, RELIC_BY_ID, ROLE_LABEL, synergyOfOrigin, synergyOfRole, UNIT_BY_ID, type RunController, type RunSnapshot, type UnitInstance } from '../../game';
 import { COL, COMBO_COL, SHOP_RARITY_COLOR, TXT, hexStr, style, text } from '../theme';
 import { Button, panel, rule, slice } from '../widgets';
 import { H, SHOP, W } from './layout';
@@ -82,8 +82,11 @@ export class InfoPanel {
     }
     const chip = s.add.text(hx, pby + 69, ` ${RARITY_LABEL[def.rarity]} `, style(20, TXT.main, { backgroundColor: hexStr(rc) }));
     const syn = synergyOfRole(def.role);
-    const role = s.add.text(hx, pby + 100, `${ROLE_LABEL[def.role]}${syn ? ` [${syn.name}]` : ''} · ${def.damageType === 'magic' ? '마법' : '물리'}${def.canHitAir ? ' · 대공' : ''}`, style(20, TXT.main));
-    root.add([chip, role]);
+    const origin = synergyOfOrigin(def.origin);
+    const traits = `${ROLE_LABEL[def.role]}${syn ? ` [${syn.name}]` : ''} · ${ORIGIN_LABEL[def.origin]}${origin ? ` [${origin.name}]` : ''}`;
+    const role = s.add.text(hx, pby + 100, traits, style(20, TXT.main));
+    const damage = s.add.text(hx, pby + 130, `${def.damageType === 'magic' ? '마법' : '물리'}${def.canHitAir ? ' · 대공' : ''}`, style(20, TXT.main));
+    root.add([chip, role, damage]);
     this.hpText = s.add.text(pbx, pby + 176, '', style(22, TXT.good, { bold: true }));
     this.manaText = s.add.text(pbx + 274, pby + 176, '', style(22, TXT.info, { bold: true }));
     root.add([this.hpText, this.manaText]);

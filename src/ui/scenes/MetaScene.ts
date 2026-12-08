@@ -4,7 +4,7 @@ import { menuBackground } from '../menuBackground';
 import { ART, BLD_ANCHOR, stageFor } from '../../art';
 import { SITE_SIGN_TOP } from '../../art/village';
 import {
-  BUILDINGS, BUILDING_BY_ID, RARITY_COLOR, RARITY_LABEL, ROLE_LABEL, UNIT_BY_ID, UPGRADE_BY_ID, buyUpgrade, canBuyUpgrade, saveMeta, synergyOfRole,
+  BUILDINGS, BUILDING_BY_ID, RARITY_COLOR, RARITY_LABEL, ROLE_LABEL, UNIT_BY_ID, UPGRADE_BY_ID, buyUpgrade, canBuyUpgrade, saveMeta, synergyOfOrigin, synergyOfRole,
   type BuildingDef, type BuildingId, type MetaState, type UpgradeDef,
 } from '../../game';
 import { COL, TXT, INK_STROKE, deepen, style, text } from '../theme';
@@ -550,6 +550,8 @@ export class MetaScene extends Phaser.Scene {
       const info = def ? `${def.job} · ${RARITY_LABEL[r]}` : '';
       front.add(s.add.text(0, 196, info, style(24, TXT.cream, { bold: true, stroke: INK_STROKE, strokeThickness: 4 })).setOrigin(0.5));
       if (def) front.add(s.add.text(0, 228, `${ROLE_LABEL[def.role]}${syn ? ` · ${syn.name} 시너지` : ''}`, style(24, deepen(syn?.color ?? 0xffffff, 0) , { bold: true, stroke: INK_STROKE, strokeThickness: 4 })).setOrigin(0.5));
+      const origin = def ? synergyOfOrigin(def.origin) : undefined;
+      if (origin) front.add(s.add.text(0, 260, `출신 · ${origin.name}`, style(24, deepen(origin.color, 0), { bold: true, stroke: INK_STROKE, strokeThickness: 4 })).setOrigin(0.5));
       const back = s.add.container(0, 0);
       back.add(slice(s, 0, 0, 168 * k, 220 * k, 'panel'));
       back.add(s.add.image(0, -10, ART.deco.clover).setDisplaySize(120, 120));
