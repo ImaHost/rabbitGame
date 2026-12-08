@@ -12,6 +12,7 @@ import { BOARD_MID_X, BOARD_MID_Y, Fx } from '../game/fx';
 import { EnemyView, UnitView } from '../game/views';
 import { ActionBar, BenchFrame, DiceTray, FieldFrame, ITEM_TIER_COL, ITEM_TIER_LABEL, ShopPanel, TopBar, comboReward, itemStatText, type BagToken, type HudActions } from '../game/hud';
 import { EnemyZone } from '../game/zone';
+import { VillageSkills } from '../game/villageSkills';
 import { ComboGuide, InfoPanel, OddsPopup, RelicOverlay, guideSeen, sellRefund } from '../game/panels';
 import type { ResultData } from './ResultScene';
 import { sfx } from '../../audio/sfx';
@@ -53,6 +54,7 @@ export class GameScene extends Phaser.Scene {
   private bench!: BenchFrame;
   private shop!: ShopPanel;
   private action!: ActionBar;
+  private villageSkills!: VillageSkills;
   private info!: InfoPanel;
   private relic!: RelicOverlay;
   private odds!: OddsPopup;
@@ -134,6 +136,12 @@ export class GameScene extends Phaser.Scene {
     this.bench = new BenchFrame(this);
     this.shop = new ShopPanel(this, actions);
     this.action = new ActionBar(this, actions);
+    this.villageSkills = new VillageSkills(this, (id, lane) => this.act(c => c.useVillageSkill(id, lane)), () => {
+      this.cancelDrag();
+      this.info.close();
+      this.odds.close();
+      this.hideItemTip();
+    });
     this.info = new InfoPanel(this, uid => this.sellUnit(uid),
       uid => this.act(c => c.enhance(uid)), uid => this.ctl?.enhanceQuote(uid) ?? null);
     this.relic = new RelicOverlay(this);
@@ -148,7 +156,13 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerdown', () => this.hideItemTip());
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onPointerMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onPointerUp(p));
-    this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.onPointerUp(p));
+    this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => {
+      this.villageSkills.cancel();
+      this.onPointerUp(p);
+    });
+    const cancelSkillPick = () => this.villageSkills.cancel();
+    this.input.keyboard?.on('keydown-ESC', cancelSkillPick);
+    this.events.once('shutdown', () => this.input.keyboard?.off('keydown-ESC', cancelSkillPick));
     this.events.once('shutdown', () => { session.controller = null; this.ctl = null; });
 
     const opts: RunOptions = { stageId: 'forest', difficulty: this.difficulty, seed: Date.now() % 2 ** 31, meta: getMeta() };
@@ -330,6 +344,7 @@ export class GameScene extends Phaser.Scene {
     this.bench.update(st);
     this.shop.update(st);
     this.action.update(st);
+    this.villageSkills.update(st);
     this.info.update(st);
     this.handlePhase(st);
   }
@@ -588,6 +603,7 @@ export class GameScene extends Phaser.Scene {
         break;
       }
       case 'skill': this.skillFx(e, st); break;
+      case 'villageSkill': this.villageSkillFx(e); break;
       case 'damage': this.onDamage(e.target, e.amount, e.toEnemy, e.magic, !!e.crit); break;
       case 'heal': {
         const p = this.unitPos(e.uid);
@@ -854,6 +870,34 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ------------------------------------------------------------------ phases
+  private villageSkillFx(e: Extract<GameEvent, { t: 'villageSkill' }>) {
+    if (e.id === 'cheer') {
+      sfx.merge();
+      for (const uid of e.targets) {
+        const p = this.unitPos(uid);
+        if (!p) continue;
+        this.fx.ring(p.x, p.y + 30, COL.gold, 20, 50, 560, 4);
+        this.fx.puff('uix_spark', p.x + 26, p.y - 48, 32, { tint: COL.goldLight, dur: 600, grow: 1.4 });
+        this.fx.sparkles(p.x, p.y - 15, COL.goldLight, 7);
+      }
+      return;
+    }
+    if (e.lane === null) return;
+    const y = fieldY(e.lane);
+    const count = 6;
+    for (let i = 0; i < count; i++) {
+      const x = BOARD.x0 + (ZONE.x1 - BOARD.x0) * (i + 0.5) / count;
+      this.fx.projectile(ART.deco.carrot, x - 20, y - 118, x, y, 190 + i * 32, {
+        size: 52, onArrive: () => {
+          if (i === 0) sfx.skill();
+          this.fx.puff(ART.fx.meteor, x, y, 64, { tint: COL.goldLight, dur: 480, grow: 1.7 });
+          this.fx.ring(x, y, COL.carrot, 12, 56, 450, 4);
+          this.fx.burst(x, y, COL.goldLight, 7, 52, 13, 490);
+        },
+      });
+    }
+  }
+
   private handlePhase(st: Readonly<RunSnapshot>) {
     if (st.phase !== this.lastPhase) {
       const prev = this.lastPhase;
