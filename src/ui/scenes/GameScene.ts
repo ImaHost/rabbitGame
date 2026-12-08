@@ -95,6 +95,7 @@ export class GameScene extends Phaser.Scene {
     const actions: HudActions = {
       rollDice: () => this.act(c => c.rollDice()),
       rerollDie: i => this.act(c => c.rerollDie(i)),
+      channelDie: i => this.act(c => c.channelDie(i)),
       buy: slot => {
         this.spawnFrom = { x: shopCardX(slot), y: shopCardY };
         if (!this.act(c => c.buy(slot))) this.spawnFrom = null;
@@ -423,6 +424,7 @@ export class GameScene extends Phaser.Scene {
       case 'itemEquipped': sfx.merge(); break;
       case 'enhanced': if (e.ok) sfx.merge(); else sfx.error(); break;
       case 'merged': sfx.merge(); break;
+      case 'dieChanneled': sfx.skill(); break;
       case 'sold': sfx.sell(); break;
       case 'battleStart': sfx.waveStart(); break;
       case 'attack': if (e.ranged) sfx.shoot(); else sfx.hit(); break;
@@ -604,6 +606,16 @@ export class GameScene extends Phaser.Scene {
       }
       case 'skill': this.skillFx(e, st); break;
       case 'villageSkill': this.villageSkillFx(e); break;
+      case 'dieChanneled': {
+        const from = this.dice.diePos(e.index);
+        const x = BOARD_MID_X, y = BOARD_MID_Y;
+        fx.sparks(from.x, from.y, COL.goldLight, 6, 38);
+        fx.projectile(ART.fx2.spark, from.x, from.y, x, y, 420, {
+          tint: COL.goldLight, size: 42, arc: 34,
+          onArrive: () => fx.ring(x, y, COL.goldLight, 16, 90, 380, 4),
+        });
+        break;
+      }
       case 'damage': this.onDamage(e.target, e.amount, e.toEnemy, e.magic, !!e.crit); break;
       case 'heal': {
         const p = this.unitPos(e.uid);

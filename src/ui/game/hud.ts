@@ -5,10 +5,12 @@ import { COL, COMBO_COL, SHOP_RARITY_COLOR, TXT, INK_STROKE, bright, deepen, hex
 import { Bar, Button, panel, rule, slice } from '../widgets';
 import { ACTION, BAG, BASE, BENCH, BENCH_X, BOARD, BW, BX, CELL, CELL_W, DICE, FIELD, HUD_MARGIN, ITEM_CARD, LANE_Y0, LEFT, RIGHT, SHOP, SHOP_BTN, SHOP_CARD, TOP, W, ZONE, bagSlots, benchSlots, fieldY, shopCardX, shopCardY } from './layout';
 import type { Fx } from './fx';
+import { DICE_BATTLE_ATK_PER_PIP } from '../../game/constants';
 
 export interface HudActions {
   rollDice(): void;
   rerollDie(i: number): void;
+  channelDie(i: number): boolean;
   buy(slot: number): void;
   toggleLock(slot: number): void;
   rerollShop(): void;
@@ -509,6 +511,12 @@ export class DiceTray {
   private readonly cy = DICE.y0 + 27;
   private rollBtn: Button;
   private rollPulse: Phaser.Tweens.Tween;
+  private channelBtn: Button;
+  private cancelChannelBtn: Button;
+  private dieOutline: Phaser.GameObjects.Rectangle;
+  private channelLock: Phaser.GameObjects.Image;
+  private selectingChannel = false;
+  private channelIndex: number | null = null;
 
   constructor(private scene: Phaser.Scene, private actions: HudActions, private fx: Fx) {
     const s = scene;
@@ -528,6 +536,23 @@ export class DiceTray {
       onClick: () => this.actions.rollDice(),
     }).setDepth(HUD_DEPTH + 3).setVisible(false);
     this.rollPulse = s.tweens.add({ targets: this.rollBtn, scale: 1.04, duration: 560, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.channelBtn = new Button(s, INFO_CX, DICE.y0 + 66, 174, 34, '전투에 바치기', {
+      skin: 'mint', fontSize: 20, onClick: () => {
+        if (this.isTumbling) return;
+        if (this.channelIndex === null) this.selectingChannel = !this.selectingChannel;
+        else if (this.actions.channelDie(this.channelIndex)) this.cancelChannel();
+      },
+    }).setDepth(HUD_DEPTH + 2).setVisible(false);
+    this.cancelChannelBtn = new Button(s, INFO_CX + 89, DICE.y0 + 66, 76, 34, '취소', {
+      skin: 'dark', fontSize: 20, onClick: () => this.cancelChannel(),
+    }).setDepth(HUD_DEPTH + 2).setVisible(false);
+    this.dieOutline = s.add.rectangle(0, this.cy, 48, 48).setStrokeStyle(3, COL.gold).setDepth(HUD_DEPTH + 2).setVisible(false);
+    this.channelLock = s.add.image(0, this.cy - 17, ART.icon.lock).setDisplaySize(22, 22).setDepth(HUD_DEPTH + 3).setVisible(false);
+  }
+
+  private cancelChannel() {
+    this.selectingChannel = false;
+    this.channelIndex = null;
   }
 
   /** Draw attention to the roll button (e.g. when battle is pressed before rolling). */
@@ -550,7 +575,13 @@ export class DiceTray {
       this.glows.push(g);
       const d = this.scene.add.image(x, this.cy, ART.die(1)).setDisplaySize(this.size, this.size).setDepth(HUD_DEPTH + 1);
       d.setInteractive({ useHandCursor: true });
-      d.on('pointerup', () => this.actions.rerollDie(i));
+      d.on('pointerup', () => {
+        if (this.selectingChannel) {
+          if (!this.isTumbling) this.channelIndex = i;
+        } else {
+          this.actions.rerollDie(i);
+        }
+      });
       this.dice.push(d);
     }
   }
@@ -638,24 +669,43 @@ export class DiceTray {
         if (on) this.scene.tweens.add({ targets: g, alpha: 0.75, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       });
     }
-    const hs = `${d.rolled}|${d.locked}|${d.freeRerollsLeft}|${prep}|${st.nextDiceBonus}`;
+    const canChannel = prep && d.rolled && !d.locked;
+    if (!canChannel) this.cancelChannel();
+    const chosen = d.battleDie ?? this.channelIndex;
+    const chosenDie = chosen === null ? undefined : this.dice[chosen];
+    const value = chosen === null ? 0 : d.values[chosen];
+    const confirming = this.channelIndex !== null;
+    const hs = `${sig}|${d.locked}|${d.freeRerollsLeft}|${prep}|${st.nextDiceBonus}|${d.battleDie}|${this.selectingChannel}|${chosen}`;
     if (hs !== this.hintSig) {
       this.hintSig = hs;
+      this.channelBtn.setVisible(canChannel).setX(INFO_CX - (confirming ? 50 : 0))
+        .setLabel(confirming ? '바치기 확정' : this.selectingChannel ? '선택 취소' : '전투에 바치기')
+        .setSkin(confirming ? 'gold' : 'mint');
+      this.cancelChannelBtn.setVisible(canChannel && confirming);
+      this.detail.setVisible(!canChannel);
+      this.goldLine.setY(DICE.y0 + (canChannel ? 38 : 46));
+      this.combo.setY(DICE.y0 + (canChannel ? 14 : 20));
+      this.dieOutline.setVisible(!!chosenDie).setX(chosenDie?.x ?? 0);
+      this.channelLock.setVisible(d.battleDie !== null && !!chosenDie).setX((chosenDie?.x ?? 0) + 17);
+      this.dice.forEach((die, i) => {
+        if (d.locked && i !== d.battleDie) die.setAlpha(0.6).setTint(0xc8b090);
+        else die.setAlpha(1).clearTint();
+      });
+      this.lockIcon.setVisible(!waiting && !prep && d.battleDie === null);
       if (waiting) {
         this.hint.setText('');
-        this.lockIcon.setVisible(false);
+      } else if (d.battleDie !== null) {
+        this.hint.setText(`이번 웨이브 · 공격력 +${Math.round(d.battleAtkPct * 100)}%`).setColor(TXT.goldDeep);
+      } else if (this.selectingChannel) {
+        this.hint.setText(confirming
+          ? `골드 −${value} · 공격력 +${Math.round(value * DICE_BATTLE_ATK_PER_PIP * 100)}%`
+          : '바칠 주사위를 고르세요').setColor(TXT.goldDeep);
       } else if (d.locked || !prep) {
         this.hint.setText('전투 중 · 다음 준비 때 다시 굴립니다').setColor(TXT.dim);
-        this.dice.forEach(x => x.setAlpha(0.6).setTint(0xc8b090));
-        this.lockIcon.setVisible(true);
       } else if (d.freeRerollsLeft > 0) {
         this.hint.setText(`주사위를 눌러 재굴림 (무료 ${d.freeRerollsLeft}회)\n오를 때만 바뀜`).setColor(TXT.good);
-        this.dice.forEach(x => x.setAlpha(1).clearTint());
-        this.lockIcon.setVisible(false);
       } else {
         this.hint.setText('이번 웨이브 재굴림 없음').setColor(TXT.dim);
-        this.dice.forEach(x => x.setAlpha(1).clearTint());
-        this.lockIcon.setVisible(false);
       }
       this.bonusChip.setVisible(st.nextDiceBonus > 0).setText(` 다음 주사위 +${st.nextDiceBonus} `);
     }
