@@ -10,11 +10,11 @@ import type { GameEvent } from '../game/types';
 import type { Run, EnemyRt } from '../game/run';
 import { UNIT_BY_ID } from '../game/data/units';
 import { createProtoRun } from './scenario';
-import { RigActor } from './rig/RigActor';
-import { rigFor } from './characters';
+import { RigActor } from '../ui/rig/RigActor';
+import { rigFor } from '../ui/rig/characters';
 import { Fx } from './fx';
-import { FX_TEX } from './art/fxTex';
-import { RES } from './art/paint';
+import { FX_TEX } from '../ui/rig/art/fxTex';
+import { RES } from '../ui/rig/art/paint';
 import { rowX, laneGround, UNIT_SCALE, ENEMY_SCALE, FENCE_X } from './layout';
 
 interface UnitView {

@@ -1,13 +1,13 @@
 // Prototype scene: landscape side-view battle + animation gallery toggle.
 import Phaser from 'phaser';
-import { registerProtoArt } from './characters';
-import { queueBitmapLoads, bitmapIds } from './rig/bitmap';
+import { registerRigArt } from '../ui/rig/characters';
+import { queueBitmapLoads, bitmapIds } from '../ui/rig/bitmap';
 import { drawProtoBackground } from './art/background';
 import { BattleView } from './battle';
 import { Gallery } from './gallery';
 import { W, H, TOP_H, BOTTOM_Y } from './layout';
-import { FX_TEX } from './art/fxTex';
-import { RES } from './art/paint';
+import { FX_TEX } from '../ui/rig/art/fxTex';
+import { RES } from '../ui/rig/art/paint';
 import { PROTO_WAVE } from './scenario';
 
 const FONT = '"DD Sans", "Pretendard", sans-serif';
@@ -54,7 +54,7 @@ export class ProtoScene extends Phaser.Scene {
   preload() { queueBitmapLoads(this); }
 
   create() {
-    registerProtoArt(this);
+    registerRigArt(this);
     if (!this.textures.exists('proto_bg')) {
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       drawProtoBackground(cv.getContext('2d')!);

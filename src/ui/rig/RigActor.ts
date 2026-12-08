@@ -9,8 +9,8 @@
 import Phaser from 'phaser';
 import { IDENT, compose, decompose, sample, clamp01, lerp, apply, type Mat } from './math';
 import type { BoneOffset, Channel, ClipDef, Expression, PoseWriter, RigDef } from './types';
-import { RES, partOrigin } from '../art/paint';
-import { FX_TEX } from '../art/fxTex';
+import { RES, partOrigin } from './art/paint';
+import { FX_TEX } from './art/fxTex';
 
 interface Bone { id: string; parent: number; x: number; y: number; rot: number; world: Mat }
 interface SlotRt { img: Phaser.GameObjects.Image; bone: number; tint: number; res: number }
@@ -43,7 +43,6 @@ export class RigActor {
   // pose buffers
   private pose: BoneOffset[] = [];
   private fromPose: BoneOffset[] = [];
-  private tmp: BoneOffset[] = [];
   // state
   time = 0;
   private loopName: 'idle' | 'walk' = 'idle';
@@ -70,6 +69,7 @@ export class RigActor {
   private baseScale: number;
   private facing: 1 | -1;
   private _alpha = 1;
+  private statusTint: number | null = null;
   private auraColor = 0xff5a6a;
 
   constructor(scene: Phaser.Scene, def: RigDef, x: number, y: number, scale = 1, facing: 1 | -1 = 1) {
@@ -83,7 +83,7 @@ export class RigActor {
     def.bones.forEach((b, i) => {
       this.boneIx.set(b.id, i);
       this.bones.push({ id: b.id, parent: b.parent ? this.boneIx.get(b.parent)! : -1, x: b.x, y: b.y, rot: b.rot ?? 0, world: [...IDENT] as Mat });
-      this.pose.push(ZERO()); this.fromPose.push(ZERO()); this.tmp.push(ZERO());
+      this.pose.push(ZERO()); this.fromPose.push(ZERO());
     });
     // shadow
     this.shadow = scene.add.image(0, 0, FX_TEX.shadow).setAlpha(0.32);
@@ -125,6 +125,7 @@ export class RigActor {
   setScale(s: number) { this.baseScale = s; this.container.setScale(s * this.facing, s); return this; }
   get alpha() { return this._alpha; }
   setAlpha(a: number) { this._alpha = a; return this; }
+  setStatusTint(tint: number | null) { this.statusTint = tint; }
   get busy() { return !!this.clip && !this.clip.hold; }
   get holding() { return !!this.clip?.hold; }
 
@@ -188,7 +189,7 @@ export class RigActor {
 
   /** Back to a clean idle (used by the gallery and restarts). */
   reset() {
-    this.clip = null; this.clipName = null; this.clipT = 0; this.fadeT = 1; this._alpha = 1;
+    this.clip = null; this.clipName = null; this.clipT = 0; this.fadeT = 1; this._alpha = 1; this.clipOpts = {}; this.flashT = 0;
     for (const p of this.fromPose) { p.x = p.y = p.r = p.sx = p.sy = 0; }
     for (const s of this.stars) s.setVisible(false);
     return this;
@@ -202,7 +203,8 @@ export class RigActor {
     const b = this.bones[this.boneIx.get(bone) ?? 0];
     const p = apply(b.world, lx, ly);
     const c = this.container;
-    return { x: c.x + p.x * c.scaleX, y: c.y + p.y * c.scaleY };
+    const world = c.getWorldTransformMatrix();
+    return { x: world.a * p.x + world.c * p.y + world.tx, y: world.b * p.x + world.d * p.y + world.ty };
   }
   headTop() { const h = this.def.headTop; return this.pointOf(h.bone, h.x, h.y); }
   muzzle() { const m = this.def.muzzle ?? this.def.headTop; return this.pointOf(m.bone, m.x, m.y); }
@@ -222,20 +224,24 @@ export class RigActor {
     let flash = this.flashT > 0;
     let glowA = 0, pull = 0, starsOn = false;
     if (this.flashT > 0) this.flashT -= dt;
+    const marks: string[] = [];
+    const onMark = this.clipOpts.onMark;
+    let done: (() => void) | undefined;
     if (this.clip) {
       this.clipT += dt * this.clipRate;
       const c = this.clip;
-      if (c.marks && this.clipOpts.onMark) {
-        for (const [m, t] of Object.entries(c.marks)) {
-          if (!this.firedMarks.has(m) && this.clipT >= t) { this.firedMarks.add(m); this.clipOpts.onMark(m); }
+      if (c.marks && onMark) {
+        for (const [mark, t] of Object.entries(c.marks)) {
+          if (this.firedMarks.has(mark) || this.clipT < t) continue;
+          this.firedMarks.add(mark);
+          marks.push(mark);
         }
       }
       if (this.clipT >= c.dur && !c.hold) {
-        const done = this.clipOpts.onDone;
-        // freeze the end pose as crossfade source so loops resume smoothly
+        done = this.clipOpts.onDone;
         this.evalClip(c, c.dur, this.fromPose, 1); this.fadeT = 0;
         this.clip = null; this.clipName = null;
-        done?.();
+        this.clipOpts = {};
       }
     }
     if (this.fadeT < 1) this.fadeT = Math.min(1, this.fadeT + dt / CROSSFADE);
@@ -315,7 +321,7 @@ export class RigActor {
       const d = decompose(this.bones[s.bone].world);
       s.img.setPosition(d.x, d.y).setRotation(d.rot).setScale(d.sx / s.res, d.sy / s.res);
       if (flash) s.img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-      else s.img.setTint(s.tint).setTintMode(Phaser.TintModes.MULTIPLY);
+      else s.img.setTint(this.statusTint ?? s.tint).setTintMode(Phaser.TintModes.MULTIPLY);
       s.img.setAlpha(alpha);
     }
     // shadow follows the root on the ground and shrinks while airborne
@@ -345,6 +351,9 @@ export class RigActor {
           .setScale((0.85 + 0.2 * Math.sin(a)) / RES).setAlpha(alpha);
       });
     } else for (const s of this.stars) s.setVisible(false);
+    // 발사점은 현재 프레임의 자세를 먼저 계산한 뒤 읽는다.
+    for (const mark of marks) onMark?.(mark);
+    done?.();
   }
 
   // ------------------------------------------------------------------ internals

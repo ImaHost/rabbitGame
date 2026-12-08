@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { FONT_FACES } from '../../config';
 import { registerArt } from '../../art';
 import { preloadWatercolor, registerWatercolor } from '../../art/watercolor';
+import { loadBattleRigs } from '../rig/battleVisual';
 import { getMeta } from '../session';
 
 /** UI-only helper textures (prefixed uix_ so they never collide with the art package's ui_* keys). */
@@ -68,6 +69,7 @@ export class BootScene extends Phaser.Scene {
     registerWatercolor(this);
     registerArt(this);
     uiTextures(this);
+    await loadBattleRigs(this);
     getMeta();
     this.scene.start('Title');
   }

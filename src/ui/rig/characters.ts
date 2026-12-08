@@ -6,9 +6,9 @@ import { registerPart, hexNum } from './art/paint';
 import { BJ, SLING_S, sharedBunnyParts, rinaParts, momoParts } from './art/bunny';
 import { WJ, weaselParts } from './art/weasel';
 import { registerFxTextures } from './art/fxTex';
-import { applyBitmapParts, manifestFor, registerBitmapOrigins } from './rig/bitmap';
-import type { BandDef, BoneDef, RigDef, SlotDef } from './rig/types';
-import { bunnyIdle, guardPreset, shooterPreset, weaselClips, weaselIdle, weaselWalk, type RolePreset } from './rig/presets';
+import { applyBitmapParts, manifestFor, registerBitmapOrigins } from './bitmap';
+import type { BandDef, BoneDef, RigDef, SlotDef } from './types';
+import { bunnyIdle, guardPreset, shooterPreset, weaselClips, weaselIdle, weaselWalk, type RolePreset } from './presets';
 
 export interface BunnyCostume {
   id: string;
@@ -175,7 +175,7 @@ export function rigFor(id: string): RigDef {
 export function proceduralRig(id: string): RigDef { return (RIGS[id] ?? RIGS.slime)(); }
 
 /** Paint + register every part texture the prototype needs (≈40 small canvases). */
-export function registerProtoArt(scene: Phaser.Scene): void {
+export function registerRigArt(scene: Phaser.Scene): void {
   registerFxTextures(scene);
   for (const a of [...sharedBunnyParts(), ...rinaParts(), ...momoParts(), ...weaselParts()]) registerPart(scene, a);
   registerBitmapOrigins(scene);

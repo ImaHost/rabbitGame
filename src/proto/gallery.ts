@@ -1,8 +1,8 @@
 // Animation gallery: every actor large, looping through each state with a label, plus a strip of small
 // copies that each loop a single state (for side-by-side review of timing and joints).
 import Phaser from 'phaser';
-import { RigActor } from './rig/RigActor';
-import { rigFor } from './characters';
+import { RigActor } from '../ui/rig/RigActor';
+import { rigFor } from '../ui/rig/characters';
 import { Fx } from './fx';
 import { W, H, TOP_H } from './layout';
 

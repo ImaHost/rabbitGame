@@ -2,9 +2,9 @@
 import Phaser from 'phaser';
 import { ProtoScene } from './ProtoScene';
 import { W, H } from './layout';
-import { RIGS, proceduralRig } from './characters';
-import { fetchManifests } from './rig/bitmap';
-import { partOrigin } from './art/paint';
+import { RIGS, proceduralRig } from '../ui/rig/characters';
+import { fetchManifests } from '../ui/rig/bitmap';
+import { partOrigin } from '../ui/rig/art/paint';
 
 const FACES = ['600 20px "DD Sans"', '800 20px "DD Sans"', '800 20px "DD Serif"'];
 

@@ -1,8 +1,8 @@
 // Lightweight FX for the prototype: acorn projectiles (game time), hit sparks, dust puffs, damage numbers,
 // shield rings. Everything is driven by update(dt) so 2×/3× speed and frame-stepped captures stay in sync.
 import Phaser from 'phaser';
-import { FX_TEX } from './art/fxTex';
-import { RES } from './art/paint';
+import { FX_TEX } from '../ui/rig/art/fxTex';
+import { RES } from '../ui/rig/art/paint';
 
 const FONT_NUM = '"DD Serif", "Jua", "DD Sans", sans-serif';
 

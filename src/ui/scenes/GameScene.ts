@@ -16,6 +16,8 @@ import { VillageSkills } from '../game/villageSkills';
 import { ComboGuide, InfoPanel, OddsPopup, RelicOverlay, guideSeen, sellRefund } from '../game/panels';
 import type { ResultData } from './ResultScene';
 import { sfx } from '../../audio/sfx';
+import { rigEnabled } from '../rig/battleVisual';
+import { FX_TEX } from '../rig/art/fxTex';
 
 interface DragState {
   uid: number;
@@ -33,6 +35,9 @@ interface ItemDragState {
   sx: number; sy: number;
   dragging: boolean;
 }
+
+type DamageEvent = Extract<GameEvent, { t: 'damage' }>;
+type DeathEvent = Extract<GameEvent, { t: 'enemyDied' }>;
 
 interface DmgBucket { amount: number; last: number; color: string; toEnemy: boolean; target: number; }
 
@@ -66,6 +71,9 @@ export class GameScene extends Phaser.Scene {
   private finished = false;
   private lastPhase = '';
   private buckets = new Map<string, DmgBucket>();
+  private pendingHits = new Map<number, number>();
+  private pendingKOs = new Set<number>();
+  private pendingDeaths = new Map<number, DeathEvent>();
   private hitDelay = new Map<number, number>();
   private spawnFrom: { x: number; y: number } | null = null;
   private emptyStartWarnAt = 0;
@@ -92,6 +100,7 @@ export class GameScene extends Phaser.Scene {
     // reset per-run state (scene instances are reused between runs)
     this.ctl = null; this.speed = 1; this.drag = null; this.itemDrag = null; this.itemTip = null; this.finished = false; this.lastPhase = '';
     this.unitViews = new Map(); this.enemyViews = new Map(); this.buckets = new Map(); this.hitDelay = new Map();
+    this.pendingHits.clear(); this.pendingKOs.clear(); this.pendingDeaths.clear();
     this.spawnFrom = null; this.emptyStartWarnAt = 0; this.lastBaseHp = -1;
     this.diceSig = ''; this.prevCombo = 'none'; this.guideQueued = false; this.lowGoldArmed = null;
 
@@ -320,13 +329,11 @@ export class GameScene extends Phaser.Scene {
       st = ctl.getState();
     }
     const events = ctl.drainEvents();
-    const seenE = this.syncViews(st, dt);
-    let diceEvent = false;
-    for (const e of events) {
-      if (e.t === 'diceRolled' || e.t === 'dieRerolled') diceEvent = true;
-      // a broken effect must never stop the frame loop (and with it the whole game)
-      try { this.handleEvent(e, st); } catch (err) { console.error('event fx failed', e.t, err); }
-    }
+    const damaged = new Set<number>();
+    if (rigEnabled) for (const e of events) if (e.t === 'damage') damaged.add(e.target);
+    const seenE = this.syncViews(st, dt, damaged);
+    const diceEvent = events.some(e => e.t === 'diceRolled' || e.t === 'dieRerolled');
+    this.presentEvents(events, st);
     // dice changed without an event (e.g. debugSetDice): present it like a roll
     const ds = `${st.wave}|${st.dice.rolled}|${st.dice.values.join(',')}`;
     if (ds !== this.diceSig) {
@@ -337,7 +344,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.prevCombo = st.dice.combo;
-    this.removeStale(st, seenE);
+    this.removeStale(st, seenE, dt);
     this.flushDamage(false);
 
     if (this.lastBaseHp >= 0 && st.baseHp > this.lastBaseHp) {
@@ -363,7 +370,7 @@ export class GameScene extends Phaser.Scene {
     return s ? { x: s.x, y: s.y } : { x: -200, y: BENCH.y0 };
   }
 
-  private syncViews(st: Readonly<RunSnapshot>, dt: number): Set<number> {
+  private syncViews(st: Readonly<RunSnapshot>, dt: number, damaged: Set<number>): Set<number> {
     const now = this.time.now;
     const battle = st.phase === 'battle';
     for (const u of st.units) {
@@ -379,8 +386,8 @@ export class GameScene extends Phaser.Scene {
         this.unitViews.set(u.uid, v);
       }
       v.tx = p.x; v.ty = p.y;
-      v.sync(u, st.time, now);
-      v.step(dt, battle);
+      v.sync(u, st.time, now, damaged.has(u.uid) || this.pendingHits.has(u.uid));
+      v.step(dt, battle, this.speed);
     }
     const seenE = new Set<number>();
     for (const e of st.enemies) {
@@ -395,17 +402,18 @@ export class GameScene extends Phaser.Scene {
       }
       // py(y) = 296 + (y + 0.5) × 80; queued enemies get a small stable x offset so they don't merge into one blob
       v.tx = fieldX(e.y); v.ty = fieldY(e.lane) + v.jitter * 0.8;
-      v.sync(e, st.time, now);
-      v.step(dt, e.frozenUntil > st.time);
+      v.sync(e, st.time, now, damaged.has(e.uid) || this.pendingHits.has(e.uid));
+      v.step(dt, e.frozenUntil > st.time, this.speed);
     }
     return seenE;
   }
 
-  private removeStale(st: Readonly<RunSnapshot>, seenE: Set<number>) {
+  private removeStale(st: Readonly<RunSnapshot>, seenE: Set<number>, dt: number) {
     if (this.unitViews.size !== st.units.length) {
       const alive = new Set(st.units.map(u => u.uid));
       for (const [uid, v] of this.unitViews) {
         if (alive.has(uid)) continue;
+        v.visual.settle();
         this.unitViews.delete(uid);
         if (this.drag?.uid === uid) this.cancelDrag();
         this.tweens.add({ targets: v, alpha: 0, scale: 0.5, duration: 200, onComplete: () => v.destroy() });
@@ -413,14 +421,183 @@ export class GameScene extends Phaser.Scene {
     }
     for (const [uid, v] of this.enemyViews) {
       if (seenE.has(uid)) continue;
-      this.enemyViews.delete(uid);
+      if (!v.scene) { this.enemyViews.delete(uid); continue; }
+      if (this.pendingDeaths.has(uid)) continue;
+      if (v.dying) { v.step(dt, false, this.speed); continue; }
       v.vanish();
+      if (!rigEnabled) this.enemyViews.delete(uid);
     }
   }
 
   // ------------------------------------------------------------------ events → effects
   private unitPos(uid: number) { const v = this.unitViews.get(uid); return v ? { x: v.x, y: v.y - 20 } : null; }
   private enemyPos(uid: number) { const v = this.enemyViews.get(uid); return v ? { x: v.x, y: v.y + v.sprite.y * 0.5 } : null; }
+
+  private presentEvents(events: GameEvent[], st: Readonly<RunSnapshot>) {
+    const consumed = new Set<GameEvent>();
+    const bombs = new Set<GameEvent>();
+    if (rigEnabled) {
+      // 폭탄은 피해와 사망 이벤트를 먼저 내보낸다.
+      for (let i = 0; i < events.length; i++) {
+        const e = events[i];
+        if (e.t !== 'villageSkill' || e.id !== 'carrotBomb') continue;
+        const targets = new Set(e.targets);
+        for (let j = i - 1; j >= 0; j--) {
+          const next = events[j];
+          if (next.t === 'killGold' || (next.t === 'enemyDied' && targets.has(next.uid))) continue;
+          if (next.t !== 'damage' || !next.toEnemy || !targets.delete(next.target)) break;
+          bombs.add(next);
+        }
+      }
+    }
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      if (consumed.has(e)) continue;
+      try {
+        if (rigEnabled && this.presentRigAction(e, events, i, consumed, st)) continue;
+        if (rigEnabled && e.t === 'damage') {
+          if (bombs.has(e)) this.cueHits([e], true)(190);
+          else this.onDamage(e.target, e.amount, e.toEnemy, e.magic, !!e.crit);
+          continue;
+        }
+        if (rigEnabled && e.t === 'unitKO' && this.pendingHits.has(e.uid)) {
+          this.pendingKOs.add(e.uid);
+          continue;
+        }
+        if (rigEnabled && e.t === 'enemyDied' && this.pendingHits.has(e.uid)) {
+          this.pendingDeaths.set(e.uid, e);
+          continue;
+        }
+        this.handleEvent(e, st);
+      } catch (err) { console.error('event fx failed', e.t, err); }
+    }
+  }
+
+  private presentRigAction(
+    e: GameEvent, events: GameEvent[], index: number, consumed: Set<GameEvent>, st: Readonly<RunSnapshot>,
+  ) {
+    if (e.t !== 'attack' && e.t !== 'enemyAttack' && e.t !== 'skill') return false;
+    const source = e.t === 'enemyAttack' ? this.enemyViews.get(e.src) : this.unitViews.get(e.t === 'skill' ? e.uid : e.src);
+    const rig = source?.visual.rig;
+    if (!rig || !source || rig.holding) {
+      if (e.t === 'enemyAttack' && source instanceof EnemyView && source.boss) this.cameras.main.shake(85, 0.002);
+      if (e.t === 'skill') {
+        for (const hit of this.followingHits(events, index, new Set(e.targets), true)) {
+          consumed.add(hit);
+          this.impactDamage(hit, true);
+        }
+      }
+      return false;
+    }
+    const clip = e.t === 'skill' ? 'skill' : 'attack';
+    const targets = new Set(e.t === 'skill' ? e.targets : [e.dst]);
+    const hits = this.followingHits(events, index, targets, e.t !== 'enemyAttack');
+    for (const hit of hits) consumed.add(hit);
+    const marks = new Map<string, () => void>();
+    if (e.t === 'skill' && e.skill === 'volley') {
+      const batches: DamageEvent[][] = [[], [], []];
+      const spread = source instanceof UnitView && source.star === 3;
+      let shot = 0;
+      for (const hit of hits) {
+        if (batches[shot].length && (!spread || batches[shot].some(h => h.target === hit.target))) shot = Math.min(shot + 1, 2);
+        batches[shot].push(hit);
+      }
+      batches.forEach((batch, i) => {
+        if (!batch.length) return;
+        const land = this.cueHits(batch, true);
+        marks.set(`shot${i + 1}`, () => {
+          if (i === 0) sfx.skill(); else sfx.shoot();
+          land(this.launchAcorns(rig.muzzle(), batch));
+        });
+      });
+      if (!marks.size) marks.set('cast', () => {});
+    } else {
+      const land = this.cueHits(hits, e.t === 'skill');
+      marks.set(e.t === 'skill' ? 'cast' : 'strike', () => {
+        this.playSfx(e);
+        if (e.t === 'skill') { this.skillFx(e, st); land(); return; }
+        if (e.t === 'attack' && e.ranged) { land(this.launchAcorns(rig.muzzle(), hits)); return; }
+        const p = e.t === 'attack' ? this.enemyPos(e.dst) : this.unitPos(e.dst);
+        if (p) this.fx.puff(ART.fx.slash, p.x, p.y, 46, { dur: 190, grow: 1.15, angle: e.t === 'attack' ? 20 : 200 });
+        land();
+      });
+    }
+    const duration = rig.def.clips[clip].dur;
+    const interval = source instanceof UnitView ? source.def.atkInterval : duration;
+    source.visual.play(clip, Math.max(1, duration / interval), marks);
+    return true;
+  }
+
+  private followingHits(events: GameEvent[], index: number, targets: Set<number>, toEnemy: boolean) {
+    const hits: DamageEvent[] = [];
+    for (let i = index + 1; i < events.length; i++) {
+      const next = events[i];
+      if (next.t === 'killGold' || next.t === 'enemyDied' || next.t === 'unitKO') continue;
+      if (next.t !== 'damage' || next.toEnemy !== toEnemy || !targets.has(next.target)) break;
+      hits.push(next);
+      if (events[index].t !== 'skill') break;
+    }
+    return hits;
+  }
+
+  private launchAcorns(from: { x: number; y: number }, hits: DamageEvent[]) {
+    const points = [...new Set(hits.map(hit => hit.target))].map(uid => this.enemyPos(uid)).filter(p => p !== null);
+    const distance = Math.max(0, ...points.map(p => Math.hypot(p.x - from.x, p.y - from.y)));
+    const flight = Math.min(215, 60 + distance * 0.35) / this.speed;
+    for (const p of points) this.fx.projectile(FX_TEX.acorn, from.x, from.y, p.x, p.y, flight, { size: 19, rotate: true, arc: 9 });
+    return flight;
+  }
+
+  private cueHits(hits: DamageEvent[], skill: boolean) {
+    for (const hit of hits) this.pendingHits.set(hit.target, (this.pendingHits.get(hit.target) ?? 0) + 1);
+    const apply = () => {
+      for (const hit of hits) {
+        const pending = (this.pendingHits.get(hit.target) ?? 1) - 1;
+        try {
+          this.impactDamage(hit, skill);
+        } finally {
+          if (pending > 0) this.pendingHits.set(hit.target, pending);
+          else {
+            this.pendingHits.delete(hit.target);
+            const death = this.pendingDeaths.get(hit.target);
+            if (death) { this.pendingDeaths.delete(hit.target); this.showEnemyDeath(death); }
+            if (this.pendingKOs.delete(hit.target)) this.showUnitKO(hit.target);
+          }
+        }
+      }
+    };
+    return (flight = 0) => { if (flight > 0) this.time.delayedCall(flight, apply); else apply(); };
+  }
+
+  private impactDamage(e: DamageEvent, skill: boolean) {
+    const p = e.toEnemy ? this.enemyPos(e.target) : this.unitPos(e.target);
+    const target = e.toEnemy ? this.enemyViews.get(e.target) : this.unitViews.get(e.target);
+    if (!p || !target?.scene) return;
+    target.flash(this.time.now);
+    if (e.crit || skill || e.amount >= 60) {
+      target.visual.impact();
+      this.fx.burst(p.x, p.y, e.crit ? COL.gold : COL.goldLight, 4, 24, 6, 220);
+    }
+    const color = e.crit ? '#ffcc33' : !e.toEnemy ? '#ff7a8a' : e.magic ? TXT.magic : '#ffffff';
+    if (e.crit) this.fx.floatText(p.x + 10, p.y - 34, `치명! ${Math.round(e.amount)}`, color, 27, 56, 820, '#3a0a00');
+    else this.emitDamage(e.target, e.toEnemy, e.amount, color);
+  }
+
+  private showUnitKO(uid: number) {
+    const p = this.unitPos(uid);
+    if (!p) return;
+    this.fx.burst(p.x, p.y, 0x9a94b0, 8, 36, 12);
+    this.fx.floatText(p.x, p.y - 40, '기절!', '#ff9aa8', 22, 30, 800);
+  }
+
+  private showEnemyDeath(e: DeathEvent) {
+    const v = this.enemyViews.get(e.uid);
+    const x = v?.x ?? fieldX(e.y), y = v?.y ?? fieldY(e.x);
+    this.fx.burst(x, y, 0xfff0b0, 9, 44, 14, 380);
+    if (rigEnabled) sfx.enemyDie();
+    if (v?.scene) v.die();
+    if (!rigEnabled) this.enemyViews.delete(e.uid);
+  }
 
   private playSfx(e: GameEvent) {
     switch (e.t) {
@@ -437,7 +614,7 @@ export class GameScene extends Phaser.Scene {
       case 'attack': if (e.ranged) sfx.shoot(); else sfx.hit(); break;
       case 'enemyAttack': sfx.hit(); break;
       case 'skill': sfx.skill(); break;
-      case 'enemyDied': sfx.enemyDie(); break;
+      case 'enemyDied': if (!rigEnabled) sfx.enemyDie(); break;
       case 'killGold': sfx.coin(); break;
       case 'baseHit': sfx.baseHit(); break;
       case 'waveCleared': sfx.waveClear(); break;
@@ -646,18 +823,8 @@ export class GameScene extends Phaser.Scene {
         if (v) { v.pop(); fx.ring(v.tx, v.ty + 20, 0xffe08a, 16, 70, 380, 4); fx.floatText(v.tx, v.ty - 70, '지원 투입!', '#fff0a8', 22, 30, 800); }
         break;
       }
-      case 'enemyDied': {
-        const v = this.enemyViews.get(e.uid);
-        const x = v?.x ?? fieldX(e.y), y = v?.y ?? fieldY(e.x);
-        fx.burst(x, y, 0xfff0b0, 9, 44, 14, 380);
-        if (v) { this.enemyViews.delete(e.uid); v.die(); }
-        break;
-      }
-      case 'unitKO': {
-        const p = this.unitPos(e.uid);
-        if (p) { fx.burst(p.x, p.y, 0x9a94b0, 8, 36, 12); fx.floatText(p.x, p.y - 40, '기절!', '#ff9aa8', 22, 30, 800); }
-        break;
-      }
+      case 'enemyDied': this.showEnemyDeath(e); break;
+      case 'unitKO': this.showUnitKO(e.uid); break;
       case 'baseHit': {
         this.cameras.main.shake(200, 0.008);
         this.field.baseHit(e.lane);
@@ -687,6 +854,11 @@ export class GameScene extends Phaser.Scene {
     const now = this.time.now;
     const delay = toEnemy ? this.hitDelay.get(target) : undefined;
     if (delay !== undefined) this.hitDelay.delete(target);
+    if (rigEnabled && (crit || amount >= 60)) {
+      const hit = { t: 'damage', target, amount, toEnemy, magic, crit } as const;
+      if (delay) this.cueHits([hit], false)(delay); else this.impactDamage(hit, false);
+      return;
+    }
     if (crit) {
       const show = () => {
         this.enemyViews.get(target)?.flash(this.time.now);
@@ -908,7 +1080,10 @@ export class GameScene extends Phaser.Scene {
       const x = BOARD.x0 + (ZONE.x1 - BOARD.x0) * (i + 0.5) / count;
       this.fx.projectile(ART.deco.carrot, x - 20, y - 118, x, y, 190 + i * 32, {
         size: 52, onArrive: () => {
-          if (i === 0) sfx.skill();
+          if (i === 0) {
+            sfx.skill();
+            if (rigEnabled) this.cameras.main.shake(105, 0.0025);
+          }
           this.fx.puff(ART.fx.meteor, x, y, 64, { tint: COL.goldLight, dur: 480, grow: 1.7 });
           this.fx.ring(x, y, COL.carrot, 12, 56, 450, 4);
           this.fx.burst(x, y, COL.goldLight, 7, 52, 13, 490);

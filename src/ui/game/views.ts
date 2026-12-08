@@ -3,7 +3,8 @@ import { ART, ART_ANCHORS } from '../../art';
 import { ENEMY_BY_ID, ITEM_BY_ID, UNIT_BY_ID, RARITY_COLOR, C, type EnemyInstance, type UnitDef, type UnitInstance } from '../../game';
 import { COL, style } from '../theme';
 import { Bar } from '../widgets';
-import { CELL } from './layout';
+import { CELL, W } from './layout';
+import { BattleVisual } from '../rig/battleVisual';
 
 // 80 px cells (v0.6). Sprite is 128 px; feet sit FEET_Y below the cell center.
 const BOARD_SCALE = 0.45;   // unit_hd textures are 256 px
@@ -17,6 +18,7 @@ const TIER_COL: Record<number, number> = { 1: 0x7ac85a, 2: 0x5fb4e8, 3: 0xf3b42a
 export class UnitView extends Phaser.GameObjects.Container {
   readonly def: UnitDef;
   readonly sprite: Phaser.GameObjects.Image;
+  readonly visual: BattleVisual;
   readonly hit: Phaser.GameObjects.Zone;
   private readonly ring: Phaser.GameObjects.Ellipse;
   private readonly shadow: Phaser.GameObjects.Image;
@@ -48,6 +50,9 @@ export class UnitView extends Phaser.GameObjects.Container {
     this.sprite = scene.add.image(0, FEET_Y, ART.unitHd(defId)).setOrigin(0.5, ART_ANCHORS.unit.originY).setScale(BOARD_SCALE);
     this.shieldFx = scene.add.ellipse(0, -14, 104, 118, 0x7cc4ff, 0.16).setStrokeStyle(3, 0xa8dcff, 0.9).setVisible(false);
     this.add([this.target, this.shadow, this.ring, this.sprite, this.shieldFx]);
+    this.visual = new BattleVisual(this.sprite, defId, FEET_Y, 1.15, 1);
+    this.visual.mount(this);
+    if (this.visual.rig) this.shadow.setVisible(false);
     this.hpBar = new Bar(scene, -34, FEET_Y + 9, 68, 6, COL.hp, COL.hpBack, this);
     this.manaBar = new Bar(scene, -34, FEET_Y + 16, 68, 4, COL.mana, COL.hpBack, this);
     this.hit = scene.add.zone(0, -4, CELL - 10, CELL - 6);
@@ -57,7 +62,7 @@ export class UnitView extends Phaser.GameObjects.Container {
   }
 
   /** Apply snapshot data. */
-  sync(u: UnitInstance, time: number, now: number) {
+  sync(u: UnitInstance, time: number, now: number, waiting: boolean) {
     const bench = u.pos.kind === 'bench';
     if (bench !== this.onBench || this.star === 0) {
       this.onBench = bench;
@@ -67,14 +72,19 @@ export class UnitView extends Phaser.GameObjects.Container {
     const isig = (u.items ?? []).map(i => i.defId).join(',');
     if (isig !== this.itemSig) this.setItems(isig ? isig.split(',') : []);
     const f = u.maxHp > 0 ? u.hp / u.maxHp : 0;
-    this.hpBar.set(f);
-    this.hpBar.setColor(f < 0.35 ? COL.hpLow : COL.hp);
+    if (!waiting) {
+      this.hpBar.set(f);
+      this.hpBar.setColor(f < 0.35 ? COL.hpLow : COL.hp);
+    }
     this.manaBar.set(u.maxMana > 0 ? u.mana / u.maxMana : 0);
     const shield = (u.shieldUntil ?? 0) > time;
     this.shieldFx.setVisible(shield && !bench && !u.knockedOut);
-    if (u.knockedOut !== this.ko) {
+    this.visual.rig?.setStance(shield ? 'block' : null);
+    if (!waiting && u.knockedOut !== this.ko) {
       this.ko = u.knockedOut;
       if (this.ko) {
+        this.visual.settle();
+        this.visual.rig?.play('ko');
         this.sprite.setTint(0x4a4a5a).setAlpha(0.55);
         this.sprite.setAngle(-80);
         this.sprite.setY(this.feetY() - 6);
@@ -82,6 +92,8 @@ export class UnitView extends Phaser.GameObjects.Container {
         this.add(this.koText);
         this.koText.setVisible(true);
       } else {
+        this.visual.reset();
+        this.visual.rig?.play('place');
         this.sprite.clearTint().setAlpha(1).setAngle(0).setY(this.feetY());
         this.koText?.setVisible(false);
       }
@@ -94,12 +106,14 @@ export class UnitView extends Phaser.GameObjects.Container {
   }
 
   /** idle bob + smooth move */
-  step(dt: number, battle: boolean) {
+  step(dt: number, battle: boolean, speed: number) {
+    if (this.visual.rig) this.visual.rig.calm = !battle || this.onBench;
+    this.visual.step(dt, speed, this.visible && this.x > -120 && this.x < W + 120);
     if (this.dragging) return;
     const k = 1 - Math.exp(-dt * 16);
     this.x += (this.tx - this.x) * k;
     this.y += (this.ty - this.y) * k;
-    if (!this.ko) {
+    if (!this.ko && !this.visual.stopped && !this.visual.rig) {
       this.bob += dt * (battle ? 6 : 2.6);
       this.sprite.scaleY = this.baseScale() * (1 + Math.sin(this.bob) * 0.022);
     }
@@ -112,6 +126,7 @@ export class UnitView extends Phaser.GameObjects.Container {
   private layoutMode() {
     const s = this.baseScale();
     this.sprite.setScale(s).setY(this.feetY());
+    this.visual.setLayout(this.feetY(), this.onBench ? 0.66 : 1.15);
     this.ring.setVisible(!this.onBench);
     this.shadow.setY(this.feetY()).setDisplaySize(this.onBench ? 52 : 84, this.onBench ? 14 : 22);
     this.hpBar.setVisible(!this.onBench);
@@ -181,6 +196,8 @@ export class UnitView extends Phaser.GameObjects.Container {
 
   flash(now: number) {
     if (!this.scene) return;
+    this.visual.hurt();
+    if (this.visual.rig) return;
     this.sprite.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
     this.flashUntil = now + 70;
   }
@@ -188,6 +205,7 @@ export class UnitView extends Phaser.GameObjects.Container {
   /** little hop used on merge/buy */
   pop() {
     if (!this.scene) return; // destroyed (e.g. consumed by a chain merge before a delayed call)
+    if (this.visual.rig) { this.visual.rig.play('place'); return; }
     this.scene.tweens.add({ targets: this.sprite, scaleX: this.baseScale() * 1.25, scaleY: this.baseScale() * 1.25, duration: 140, yoyo: true, ease: 'Quad.out' });
   }
 
@@ -210,6 +228,7 @@ export function queueJitter(uid: number): number {
 /** Visual for one enemy. */
 export class EnemyView extends Phaser.GameObjects.Container {
   readonly sprite: Phaser.GameObjects.Image;
+  readonly visual: BattleVisual;
   readonly hpBar: Bar;
   private readonly shadow: Phaser.GameObjects.Image;
   private readonly aura: Phaser.GameObjects.Ellipse | null = null;
@@ -221,12 +240,14 @@ export class EnemyView extends Phaser.GameObjects.Container {
   readonly size: number;
   readonly jitter: number;
   private t = Math.random() * 10;
-  private hpFrac = 1;
+  readonly boss: boolean;
+  private deathTime = 0;
 
   constructor(scene: Phaser.Scene, readonly uid: number, e: EnemyInstance) {
     super(scene, 0, 0);
     const def = ENEMY_BY_ID[e.defId];
     this.flying = e.flying;
+    this.boss = !!def?.boss;
     this.jitter = queueJitter(uid);
     // EnemyInstance.scale is documented as the render scale; fall back to def.scale × elite.
     const mul = e.scale && e.scale > 0 ? e.scale : (def?.scale ?? 1) * (e.elite ? C.ELITE_SCALE : 1);
@@ -243,15 +264,16 @@ export class EnemyView extends Phaser.GameObjects.Container {
     }
     this.sprite = scene.add.image(0, 0, ART.enemyHd(e.defId)).setScale(s);
     this.add(this.sprite);
+    this.visual = new BattleVisual(this.sprite, e.defId, this.size * 0.40, this.size / 91, -1);
+    this.visual.mount(this);
     const bw = Math.max(44, Math.min(this.size * 0.8, 110));
     const big = !!def?.boss;
     this.hpBar = new Bar(scene, -bw / 2, -this.size * 0.42 - 4, bw, big ? 7 : 5, e.elite || big ? 0xe8a23c : COL.enemyHp, COL.hpBack, this);
     scene.add.existing(this);
   }
 
-  sync(e: EnemyInstance, time: number, now: number) {
-    this.hpFrac = e.maxHp > 0 ? e.hp / e.maxHp : 0;
-    this.hpBar.set(this.hpFrac);
+  sync(e: EnemyInstance, time: number, now: number, waiting: boolean) {
+    if (!waiting) this.hpBar.set(e.maxHp > 0 ? e.hp / e.maxHp : 0);
     let tint = -1;
     if (e.frozenUntil > time) tint = 0x8fd3ff;
     else if (e.poisonUntil > time) tint = 0xa8ff8c;
@@ -260,6 +282,7 @@ export class EnemyView extends Phaser.GameObjects.Container {
     if (this.flashUntil && now > this.flashUntil) { this.flashUntil = 0; this.statusTint = -2; }
     if (!this.flashUntil && tint !== this.statusTint) {
       this.statusTint = tint;
+      this.visual.rig?.setStatusTint(tint < 0 ? null : tint);
       this.sprite.setTintMode(Phaser.TintModes.MULTIPLY);
       if (tint < 0) this.sprite.clearTint(); else this.sprite.setTint(tint);
     }
@@ -269,21 +292,35 @@ export class EnemyView extends Phaser.GameObjects.Container {
   /** Spawned at the cave mouth: approach the lane slowly for a moment (small, then full size). */
   emerge() { this.emergeT = 0.7; this.setScale(0.55); }
 
-  step(dt: number, frozen: boolean) {
-    if (this.dying) return;
+  step(dt: number, frozen: boolean, speed: number) {
+    if (this.dying) {
+      if (!this.visual.rig || !this.deathTime) return;
+      this.visual.step(dt, speed, true);
+      if (!this.visual.stopped) this.deathTime -= dt * speed;
+      if (this.deathTime <= 0) this.destroy();
+      return;
+    }
+    const oldX = this.x, oldY = this.y;
     if (this.emergeT > 0) { this.emergeT -= dt; this.setScale(Math.min(1, this.scaleX + dt * 0.9)); if (this.emergeT <= 0) this.setScale(1); }
     const k = 1 - Math.exp(-dt * (this.emergeT > 0 ? 4.5 : 14));
     this.x += (this.tx - this.x) * k;
     this.y += (this.ty - this.y) * k;
-    if (!frozen) this.t += dt;
+    const rig = this.visual.rig;
+    if (rig) {
+      const movement = Math.hypot(this.x - oldX, this.y - oldY) / (Math.max(dt * speed, 0.001) * rig.scale * this.scaleX);
+      rig.setLoop('walk').setMoveSpeed(frozen ? 0 : movement);
+    } else if (!frozen && !this.visual.stopped) this.t += dt;
+    this.visual.step(dt, speed, this.x > -120 && this.x < W + 120);
     const wob = this.flying ? Math.sin(this.t * 6) * 5 - 16 : Math.abs(Math.sin(this.t * 5)) * -3;
-    this.sprite.y = wob;
+    if (!rig && !this.visual.stopped) this.sprite.y = wob;
     // deeper (closer to the base) draws on top; flyers above ground units at the same y
     this.setDepth(20 + this.y / 100 + (this.flying ? 0.4 : 0.005));
   }
 
   flash(now: number) {
     if (!this.scene) return;
+    this.visual.hurt();
+    if (this.visual.rig) return;
     this.sprite.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
     this.flashUntil = now + 60;
   }
@@ -292,6 +329,12 @@ export class EnemyView extends Phaser.GameObjects.Container {
     if (this.dying || !this.scene) return;
     this.dying = true;
     this.hpBar.setVisible(false);
+    if (this.visual.rig) {
+      this.visual.settle();
+      this.visual.rig.play('die');
+      this.deathTime = this.visual.rig.def.clips.die.dur;
+      return;
+    }
     this.scene.tweens.add({ targets: this, alpha: 0, scaleX: 1.3, scaleY: 0.4, duration: 260, ease: 'Quad.in', onComplete: () => this.destroy() });
   }
 
@@ -300,6 +343,7 @@ export class EnemyView extends Phaser.GameObjects.Container {
     if (this.dying || !this.scene) return;
     this.dying = true;
     this.hpBar.setVisible(false);
+    this.visual.settle();
     this.scene.tweens.add({ targets: this, alpha: 0, y: this.y + 20, duration: 200, onComplete: () => this.destroy() });
   }
 }

@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { IDENT, compose, type Mat } from './math';
 import type { Expression, RigDef, SlotDef } from './types';
-import { setPartOrigin } from '../art/paint';
+import { setPartOrigin } from './art/paint';
 
 export interface BitmapPart {
   /** PNG file name inside the character folder (default `<part>.png`) */

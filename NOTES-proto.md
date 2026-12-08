@@ -38,7 +38,7 @@ Engaged enemies (`blockedBy` or `inContact`) are drawn 10 px closer to their wal
 visibly connect. Enemy x is interpolated between logic steps (drawn one 0.05 s step behind using
 `(fed − s.time)/TICK`), measured per-frame deltas are constant (no stutter).
 
-## Rig architecture (src/proto/rig)
+## Rig architecture (src/ui/rig)
 - `types.ts` — data model: `RigDef` = bones + slots + clips + loops + stances (+ face textures, band, glow, anchors).
 - `math.ts` — affine matrices, easing, keyframe tracks `[t, value, ease]`.
 - `RigActor.ts` — one Phaser Container per character with a FLAT list of part images (draw order = slot z,
@@ -99,7 +99,7 @@ behind, armF (6, −26) / armB (14, −27), footL (−3, −5) / footR (9, −5)
 
 ## Bitmap part spec (AI-generated / artist-drawn parts)
 The rig accepts PNG parts per character and falls back to the procedural parts for anything not supplied.
-Code: `src/proto/rig/bitmap.ts` (`fetchManifests` → `queueBitmapLoads` in preload → `registerBitmapOrigins` →
+Code: `src/ui/rig/bitmap.ts` (`fetchManifests` → `queueBitmapLoads` in preload → `registerBitmapOrigins` →
 `applyBitmapParts` inside `rigFor`).
 
 **Folder layout** (served from `public/`, so it ships in `dist/` too):
@@ -200,7 +200,7 @@ The logic resolves hits instantly; the view shows them on the strike frame:
    body extras (joint = hips) and a scarf/cape tail. Use `wash()` (one soft shade + edge pooling + highlight +
    2.3 px `LINE` outline) and `blot()` for soft unoutlined patches. Keep the accent to one color.
 2. Add a `BunnyCostume` in `characters.ts` (ears, hat, prop, which hand holds it, arm rest angles, `propTilt`,
-   body extras, muzzle / band / glow anchors) and register the parts in `registerProtoArt`.
+   body extras, muzzle / band / glow anchors) and register the parts in `registerRigArt`.
 3. Pick (or write) a role preset in `rig/presets.ts`. Missing roles: mage (staff charge + swing), support
    (raise prop + sparkle), assassin (dash–slash–return: root.x track out and back), control (spin yarn /
    hourglass wave). They reuse `place`, `hurt`, `ko`.
