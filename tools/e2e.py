@@ -38,8 +38,17 @@ BOT_STEP = """() => {
   return s.phase;
 }"""
 
+# 헤드리스 SwiftShader에서 Chrome이 캔버스를 읽을 때 내는 드라이버 경고. 게임 코드는 readPixels·blitFramebuffer를 쓰지 않음.
+# 'Blit feedback loop'는 Chrome 내부 MSAA 해제(DrawingBuffer)에서 가끔 나오며, 스크린샷 없이 돌리면 재현되지 않았다(2026-12-08).
+DRIVER_NOISE = ("GPU stall due to ReadPixels", "glBlitFramebufferANGLE: Blit feedback loop")
+driver = []
+
+def on_console(m):
+    if m.type not in ("error", "warning"): return
+    (driver if any(k in m.text for k in DRIVER_NOISE) else errors).append(f"console.{m.type}: {m.text}")
+
 def attach(page):
-    page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type in ("error", "warning") else None)
+    page.on("console", on_console)
     page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
 
 with sync_playwright() as p:
@@ -97,5 +106,6 @@ with sync_playwright() as p:
     print("B saved meta:", saved)
     b.close()
 
+print("driver warnings (headless GL, ignored):", len(driver))
 print("errors:", len(errors))
 for e in errors[:30]: print("  ", e)
