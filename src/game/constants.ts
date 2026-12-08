@@ -13,6 +13,12 @@ export const SHOP_MAX_LEVEL = 6;
 // 비용을 더 올려도 72–75%에서 멈춰서 여기서 정함(시뮬 2026-12-08).
 export const ENHANCE_COST_MULT = [4, 8];
 export const ENHANCE_CHANCE = [0.4, 0.3];
+// ---- SYS-004 전투 중 마을 스킬: 전투마다 스킬별 사용 횟수 ----
+export const VILLAGE_SKILL_USES = 1;
+export const VILLAGE_BOMB_PCT = 0.2;        // 당근 폭탄: 고른 레인의 적 최대 체력의 20%
+export const VILLAGE_BOMB_BOSS_PCT = 0.08;  // 보스는 8%
+export const VILLAGE_CHEER_ASPD = 0.3;      // 응원: 보드 토끼 공격 속도 +30%
+export const VILLAGE_CHEER_SEC = 6;
 /** % odds per shop level (index 0 = lv1). Order: common, rare, magic, unique, legendary */
 export const SHOP_ODDS: number[][] = [
   [100, 0, 0, 0, 0],
@@ -48,8 +54,8 @@ export const BASE_CRIT = 0.1, CRIT_MULT = 1.8;   // physical basic attacks can c
 export const HP_GROWTH = 1.12;
 export const ATK_GROWTH = 1.06;                 // enemy damage vs units grows per wave too (walls must hold)
 export const ELITE_ATK_MULT = 2;
-// v0.9 → SYS-001~003(히든 조합·강화·출신 시너지)로 쉬워진 만큼 올림 (2026-12-08). easy: ~60–65% first-run clear
-export const DIFFICULTY_MULT: Record<Difficulty, number> = { easy: 1.22, normal: 1.43, hard: 2.12 };
+// v0.9 → SYS-001~004(히든 조합·강화·출신 시너지·마을 스킬)로 쉬워진 만큼 올림 (2026-12-08). easy: ~60–65% first-run clear
+export const DIFFICULTY_MULT: Record<Difficulty, number> = { easy: 1.25, normal: 1.45, hard: 2.2 };
 export const ELITE_HP_MULT = 5, ELITE_BASE_DAMAGE = 3, ELITE_SCALE = 1.4;
 
 // ---- shards (meta currency) ----

@@ -25,6 +25,9 @@ export const ROLE_LABEL: Record<Role, string> = {
   guard: '방패', shooter: '사격', mage: '마법', support: '지원', assassin: '암살', control: '제어',
 };
 export type Star = 1 | 2 | 3;
+/** SYS-004 전투 중 마을 스킬. carrotBomb은 레인을 골라 쓴다. */
+export type VillageSkillId = 'carrotBomb' | 'cheer';
+export const VILLAGE_SKILL_LABEL: Record<VillageSkillId, string> = { carrotBomb: '당근 폭탄', cheer: '응원' };
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type DamageType = 'physical' | 'magic';
 
@@ -276,6 +279,7 @@ export interface RunSnapshot {
   bag: ItemInstance[];               // v0.6: bought, not yet equipped items (max BAG_SLOTS)
   bagSlots: number;
   unlockedUnits: string[];           // v0.6: unit ids that can appear in the shop this run
+  villageSkills: Record<VillageSkillId, number>;  // SYS-004: 이번 전투에 남은 사용 횟수 (전투 시작 때 채워짐)
 }
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
@@ -288,7 +292,8 @@ export type GameEvent =
   | { t: 'merged'; uid: number; star: Star; consumed: number[] }
   | { t: 'hiddenMerged'; uid: number; defId: string; consumed: number[] }   // SYS-001: new uid, at the first ingredient's cell
   | { t: 'sold'; uid: number; gold: number }
-| { t: 'enhanced'; uid: number; ok: boolean; star: Star }   // SYS-002 강화 도박: ok=false면 별이 하나 내려감(1★은 유지)
+  | { t: 'villageSkill'; id: VillageSkillId; lane: number | null; targets: number[] }   // SYS-004: targets = 맞은 적 uid(폭탄) / 응원받은 유닛 uid
+  | { t: 'enhanced'; uid: number; ok: boolean; star: Star }   // SYS-002 강화 도박: ok=false면 별이 하나 내려감(1★은 유지)
   | { t: 'itemBought'; itemUid: number; defId: string }
   | { t: 'itemEquipped'; itemUid: number; unitUid: number }
   | { t: 'battleStart'; wave: number }
@@ -323,6 +328,8 @@ export interface RunController {
   move(uid: number, to: Pos): ActionResult;
   /** SYS-002 강화 도박. 성공하면 별 +1, 실패하면 별 -1(1★은 유지). 3★ 불가. 전투 중에는 대기석 토끼만. */
   enhance(uid: number): ActionResult;
+  /** SYS-004 전투 중 마을 스킬. carrotBomb은 lane(0..4) 필요. 전투마다 VILLAGE_SKILL_USES번. */
+  useVillageSkill(id: VillageSkillId, lane?: number): ActionResult;
   /** 강화 비용과 성공 확률. 강화할 수 없는 토끼(3★, 없음)는 null. */
   enhanceQuote(uid: number): { cost: number; chance: number } | null;
   sell(uid: number): ActionResult;

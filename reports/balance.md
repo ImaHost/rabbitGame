@@ -1446,3 +1446,80 @@ wave 19 |   30 ####
 wave 20 |   68 ########
 clear   |  344 #########################################
 ```
+
+## 2026-12-08T12:45:01.675Z — normal / meta none
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 23.4%** (117/500)
+- wave reached: mean 19.00, median 20
+- avg total gold earned: 315.0; avg final shop level: 6.00
+- avg units by star at end: 1★ 4.00, 2★ 5.38, 3★ 1.97
+- avg shards earned: 35.97; stuck battles: 0
+
+```
+wave 11 |    1 
+wave 13 |    1 
+wave 14 |    4 
+wave 15 |   24 ###
+wave 16 |   22 ###
+wave 17 |   15 ##
+wave 18 |   55 #######
+wave 19 |   96 ############
+wave 20 |  165 ####################
+clear   |  117 ##############
+```
+
+## 2026-12-08T12:45:02.763Z — easy / meta none
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 63.2%** (316/500)
+- wave reached: mean 19.79, median 20
+- avg total gold earned: 331.4; avg final shop level: 6.00
+- avg units by star at end: 1★ 3.96, 2★ 4.90, 3★ 2.29
+- avg shards earned: 31.94; stuck battles: 0
+
+```
+wave  9 |    1 
+wave 16 |    6 #
+wave 17 |    4 
+wave 18 |    9 #
+wave 19 |   42 #####
+wave 20 |  122 ###############
+clear   |  316 ######################################
+```
+
+## 2026-12-08T12:45:04.975Z — easy / meta full
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 100.0%** (500/500)
+- wave reached: mean 20.00, median 20
+- avg total gold earned: 585.5; avg final shop level: 6.00
+- avg units by star at end: 1★ 7.65, 2★ 7.18, 3★ 0.05
+- avg shards earned: 40.25; stuck battles: 0
+
+```
+clear   |  500 ############################################################
+```
+
+## 2026-12-08T12:45:06.086Z — hard / meta full
+
+- runs: 500 (seeds 1..500), overrides: `none`
+- **clear rate: 65.2%** (326/500)
+- wave reached: mean 19.45, median 20
+- avg total gold earned: 569.2; avg final shop level: 6.00
+- avg units by star at end: 1★ 7.85, 2★ 6.99, 3★ 0.04
+- avg shards earned: 63.99; stuck battles: 0
+
+```
+wave 11 |    1 
+wave 12 |    4 
+wave 13 |   10 #
+wave 14 |    3 
+wave 15 |    4 
+wave 16 |    9 #
+wave 17 |   10 #
+wave 18 |   17 ##
+wave 19 |   28 ###
+wave 20 |   88 ###########
+clear   |  326 #######################################
+```

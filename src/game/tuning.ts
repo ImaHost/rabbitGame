@@ -61,6 +61,11 @@ export interface Tuning {
   STARTER_UNIT: boolean;
   ENHANCE_COST_MULT: number[];
   ENHANCE_CHANCE: number[];
+  VILLAGE_SKILL_USES: number;
+  VILLAGE_BOMB_PCT: number;
+  VILLAGE_BOMB_BOSS_PCT: number;
+  VILLAGE_CHEER_ASPD: number;
+  VILLAGE_CHEER_SEC: number;
 }
 
 export type TuningOverride = { [K in keyof Tuning]?: Tuning[K] extends object ? Partial<Tuning[K]> | Tuning[K] : Tuning[K] };

@@ -3,7 +3,7 @@
 import { computeSynergies, enemySpeedMult, synergyMods } from './data/synergies';
 import type {
   ActionResult, Difficulty, EnemyInstance, GameEvent, ItemInstance, ItemOffer, Pos, Rarity, RunController, RunOptions,
-  RunSnapshot, ShopOffer, SpawnDef, StageDef, Star, UnitDef, UnitInstance,
+  RunSnapshot, ShopOffer, SpawnDef, StageDef, Star, UnitDef, UnitInstance, VillageSkillId,
 } from './types';
 import { LANES, RARITIES, ROWS } from './types';
 import { HIDDEN_RECIPES, UNIT_BY_ID } from './data/units';
@@ -16,7 +16,7 @@ import { comboGold, detectCombo, sum } from './dice';
 import { buildPool, effectiveOdds, highestOddsRarity, isUniquePlus, rollRarity } from './shop';
 import { sumMetaEffects, unlockedUnitIds, type MetaTotals } from './progression';
 import { makeTuning, type Tuning, type TuningOverride } from './tuning';
-import { stepBattle } from './combat';
+import { damageEnemy, stepBattle } from './combat';
 
 // ---- relic numbers (relics live in data/meta.ts, their magnitudes are fixed by SPEC) ----
 export const RELIC_STAR_RIBBON_PCT = 3;
@@ -50,7 +50,8 @@ export const MSG = {
   bagFull: '가방이 가득 찼습니다',
   noBagItem: '가방에 없는 아이템입니다',
   itemsFull: '유닛 하나에 아이템은 3개까지 장착할 수 있습니다',
-maxStar: '이미 최고 별입니다',
+  maxStar: '이미 최고 별입니다',
+  noVillageSkill: '이번 전투에서는 더 쓸 수 없습니다',
 } as const;
 
 /** Which dice form the detected combo (highest-valued variant). */
@@ -185,6 +186,7 @@ export class Run implements RunController {
       bag: [],
       bagSlots: T.BAG_SLOTS + m.bagSlots,
       unlockedUnits,
+      villageSkills: { carrotBomb: 0, cheer: 0 },
     };
     this.updateOdds();
     // free starter unit so a run can never begin with an empty board (random common, invested 0)
@@ -590,6 +592,7 @@ export class Run implements RunController {
     s.enemies = [];
     s.enemiesRemaining = this.spawns.length;
     for (const u of s.units) this.clearStatuses(u);
+    s.villageSkills = { carrotBomb: this.T.VILLAGE_SKILL_USES, cheer: this.T.VILLAGE_SKILL_USES };
     this.applySynergies();
     this.emit({ t: 'battleStart', wave: s.wave });
   }
@@ -779,6 +782,29 @@ export class Run implements RunController {
     s.units = s.units.filter(x => x.uid !== uid);
     s.bag.push(...u.items.splice(0)); // items return to the bag (may overflow its cap)
     this.emit({ t: 'sold', uid, gold: u.sellValue });
+    return OK;
+  }
+
+  useVillageSkill(id: VillageSkillId, lane?: number): ActionResult {
+    const s = this.s, T = this.T;
+    if (s.phase !== 'battle') return fail(MSG.notBattle);
+    if (!(s.villageSkills[id] > 0)) return fail(MSG.noVillageSkill);
+    let targets: number[];
+    if (id === 'carrotBomb') {
+      if (lane === undefined || !Number.isInteger(lane) || lane < 0 || lane >= LANES) return fail(MSG.badPos);
+      const hit = s.enemies.filter(e => !e.dead && e.lane === lane);
+      for (const e of hit) damageEnemy(this, e, e.maxHp * (ENEMY_BY_ID[e.defId].boss ? T.VILLAGE_BOMB_BOSS_PCT : T.VILLAGE_BOMB_PCT), 'magic');
+      targets = hit.map(e => e.uid);
+    } else {
+      const team = s.units.filter(u => u.pos.kind === 'board' && !u.knockedOut);
+      for (const u of team) {
+        u.hastePct = u.hasteUntil > s.time + 1e-9 ? Math.max(u.hastePct, T.VILLAGE_CHEER_ASPD) : T.VILLAGE_CHEER_ASPD;
+        u.hasteUntil = Math.max(u.hasteUntil, s.time + T.VILLAGE_CHEER_SEC);
+      }
+      targets = team.map(u => u.uid);
+    }
+    s.villageSkills[id]--;
+    this.emit({ t: 'villageSkill', id, lane: id === 'carrotBomb' ? lane! : null, targets });
     return OK;
   }
 

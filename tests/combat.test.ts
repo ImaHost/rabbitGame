@@ -10,7 +10,7 @@ const of = <K extends GameEvent['t']>(ev: GameEvent[], t: K) => ev.filter(e => e
 describe('blocking and base damage', () => {
   it('a unit engages up to `block` ground enemies; the rest queue behind and never walk through', () => {
     const r = mkRun(TANKY);
-    const g = r.debugAddUnit('rina', 1, board(2, 3)); // block 2
+    const g = r.debugAddUnit('rina', 2, board(2, 3)); // block 2 (2★: 400걸음 동안 쓰러지지 않게)
     r.debugStartBattle([]);
     const e1 = r.debugSpawn('slime', 2, 1.0);
     const e2 = r.debugSpawn('slime', 2, 0.6);

@@ -12,6 +12,7 @@
 - SYS-002 강화 도박: `enhanceQuote(uid) → { cost, chance } | null`(3★이면 null), `enhance(uid)`. 성공하면 별 +1, 실패하면 별 -1(1★은 유지). 준비 단계에선 모든 토끼, 전투 중엔 대기석 토끼만(판매와 같은 규칙). 이벤트 `enhanced { uid, ok, star }`. 강화 뒤 같은 별 3마리가 되면 바로 `merged`가 이어집니다.
 
 - SYS-003 출신: `UnitDef.origin`(`village`·`meadow`·`night`·`sky`, 이름은 `ORIGIN_LABEL`)이 직업과 별개인 두 번째 특성입니다. 시너지 패널은 직업 6개를 3열 2줄, 출신 4개를 한 줄로 표시합니다. 툴팁은 `SynergyDef.roles` 또는 `origins`에 해당하는 공개 토끼를 보여 줍니다. 유닛 정보와 마을의 영입 공개 화면에 출신을 표시하고, 상점 카드는 직업과 확정 태그 옆에 공간이 있으면 출신 태그를 표시합니다.
+- SYS-004 마을 스킬: 전투 중에만 쓰는 스킬 2개(`VillageSkillId` = `carrotBomb`·`cheer`, 이름은 `VILLAGE_SKILL_LABEL`). 남은 횟수는 `snapshot.villageSkills[id]`(전투마다 `VILLAGE_SKILL_USES`=1회로 다시 참), 호출은 `controller.useVillageSkill(id, lane?)`. 당근 폭탄은 줄(0–4)을 골라 그 줄 적에게 최대 체력의 20%(보스 8%) 마법 피해, 응원은 보드 토끼 전원 공격 속도 +30% 6초. 성공하면 이벤트 `villageSkill { id, lane, targets }`(폭탄이면 맞은 적 uid, 응원이면 토끼 uid)와 폭탄 피해의 `damage` 이벤트가 나옵니다. 준비 단계·횟수 소진·잘못된 줄이면 `ActionResult.reason`으로 거절.
 
 ## 화면
 | 화면 | 파일 | 상태 | 고칠 점 |

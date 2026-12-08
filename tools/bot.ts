@@ -54,6 +54,7 @@ export function playRun(run: RunController, opts: BotOptions = {}): BotResult {
     while (st().phase === 'battle' && t < maxBattle) {
       run.tick(dt);
       t += dt;
+      useVillageSkills(run);
       for (const e of run.drainEvents()) {
         if (e.t === 'waveCleared') goldEarned += e.interest + e.bonusGold;
       }
@@ -244,5 +245,18 @@ export function place(run: RunController): void {
   for (const u of chosen) {
     const t = target.get(u.uid)!;
     run.move(u.uid, t);
+  }
+}
+
+/** SYS-004: 적이 많아지면 응원, 적이 가까이 오면 가장 위험한 줄에 당근 폭탄. */
+function useVillageSkills(run: RunController): void {
+  const s = run.getState();
+  const live = s.enemies.filter(e => e.hp > 0);
+  if (s.villageSkills.cheer > 0 && live.length >= 5) run.useVillageSkill('cheer');
+  if (s.villageSkills.carrotBomb > 0) {
+    const hpByLane = [0, 0, 0, 0, 0];
+    for (const e of live) if (e.y >= 3) hpByLane[e.lane] += e.hp;
+    const lane = hpByLane.indexOf(Math.max(...hpByLane));
+    if (hpByLane[lane] > 0) run.useVillageSkill('carrotBomb', lane);
   }
 }
