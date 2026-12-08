@@ -12,7 +12,7 @@
 | UI-005 | Codex | 히든 조합 발견 연출(`hiddenMerged`)과 시너지 목록에서 숨은 토끼 감추기 (`docs/UI_GUIDE.md`) | SYS-001 | 완료 |
 | UI-006 | Codex | 강화 도박 버튼: 유닛 정보 창에 비용·성공 확률과 강화 버튼, 성공·실패 연출 (`enhanceQuote`, `enhance`, `enhanced` 이벤트) | SYS-002 | 완료 |
 | UI-007 | Codex | 출신 시너지 표시: 시너지 패널에서 직업 6칸·출신 4칸 구분, 출신 툴팁 구성원 목록, 유닛 정보·마을 화면에 출신 표시 (`docs/UI_GUIDE.md`) | SYS-003 | 완료 |
-| UI-008 | Codex | 전투 HUD에 마을 스킬 버튼 2개(당근 폭탄: 줄 고르기, 응원), 남은 횟수와 사용 연출 (`docs/UI_GUIDE.md` SYS-004) | SYS-004 | 대기 |
+| UI-008 | Codex | 전투 HUD에 마을 스킬 버튼 2개(당근 폭탄: 줄 고르기, 응원), 남은 횟수와 사용 연출 (`docs/UI_GUIDE.md` SYS-004) | SYS-004 | 완료 |
 | UI-009 | Codex | 주사위 패널에서 주사위 하나를 전투에 바치기(골드 −눈, 공격력 +눈×4%), 바친 주사위·버프 표시 (`docs/UI_GUIDE.md` SYS-005) | SYS-005 | 대기 |
 | UI-010 | Codex | 런 시작 전 출발 준비 고르기 화면, 마을 회관·훈련장 늘어난 단계 표시 (`docs/UI_GUIDE.md` SYS-006) | SYS-006 | 대기 |
 | ART-001 | ChatGPT | 아이콘(하트, 코인, 클로버, 잠금, 주사위 등)을 손그림 한 벌로 통일 | 없음 | 대기 |
