@@ -374,7 +374,7 @@ export class SynergyPanel {
     this.hideTip();
     if (was === id) return;
     const s = this.scene, def = SYNERGY_BY_ID[id];
-    const members = UNITS.filter(u => synergyOfRole(u.role)?.id === id).map(u => u.name).join(' · ');
+    const members = UNITS.filter(u => !u.hidden && synergyOfRole(u.role)?.id === id).map(u => u.name).join(' · ');
     const lines = def.need.map((n, i) => `(${n}명) ${def.desc[i]}`).join('\n');
     const w = 380;
     const body = s.add.text(16, 46, `${lines}\n\n유닛: ${members}\n서로 다른 유닛만 셉니다 (같은 유닛·별은 1명)`, style(20, TXT.main, { wordWrap: { width: w - 32, useAdvancedWrap: true }, lineSpacing: 4 }));

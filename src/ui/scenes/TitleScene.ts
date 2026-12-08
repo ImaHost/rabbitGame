@@ -46,7 +46,7 @@ export class TitleScene extends Phaser.Scene {
     text(this, cx, 506, GAME_SUBTITLE, 24, '#4a2e1c', { bold: true });
 
     // 배경의 큰 토끼와 집 사이 언덕에 두 줄로 배치합니다.
-    const cast = UNITS.slice(0, 10);
+    const cast = UNITS.filter(u => !u.hidden).slice(0, 10);
     cast.forEach((u, i) => {
       const row = Math.floor(i / 5);
       const x = 624 + (i % 5) * 104 + row * 11;

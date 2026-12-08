@@ -4,7 +4,7 @@ import {
   COMBO_LABEL, ITEM_BY_ID, ITEMS_PER_UNIT, RELIC_BY_ID, UNIT_BY_ID, applyRunResult, createRun, saveMeta,
   type ComboKind, type Difficulty, type GameEvent, type Pos, type RunController, type RunOptions, type RunSnapshot, type UnitInstance,
 } from '../../game';
-import { TXT, INK_STROKE, deepen, style, text } from '../theme';
+import { COL, TXT, INK_STROKE, deepen, style, text } from '../theme';
 import { Button, Toaster, slice } from '../widgets';
 import { getMeta, session } from '../session';
 import { BASE, BENCH, BOARD, CAVE, BW, BX, CELL, CELL_W, DICE, FIELD, H, RIGHT, SHOP, W, ZONE, benchSlots, cellAt, cellCenter, fieldX, fieldY, shopCardX, shopCardY } from '../game/layout';
@@ -477,18 +477,38 @@ export class GameScene extends Phaser.Scene {
         }
         break;
       }
-      case 'merged': {
+      case 'merged':
+      case 'hiddenMerged': {
         const v = this.unitViews.get(e.uid);
+        const hidden = e.t === 'hiddenMerged';
+        const duration = hidden ? 360 : 260;
+        if (hidden && v) v.setPosition(v.tx, v.ty).setVisible(false);
         for (const c of e.consumed) {
           const cv = this.unitViews.get(c);
           if (!cv) continue;
+          if (this.drag?.uid === c) this.cancelDrag();
           this.unitViews.delete(c);
+          cv.hit.disableInteractive();
           const tx = v ? v.tx : cv.x, ty = v ? v.ty : cv.y;
-          this.tweens.add({ targets: cv, x: tx, y: ty, scale: 0.4, alpha: 0, duration: 260, ease: 'Cubic.in', onComplete: () => cv.destroy() });
+          this.tweens.add({ targets: cv, x: tx, y: ty, scale: 0.4, alpha: 0, duration, ease: 'Cubic.in', onComplete: () => cv.destroy() });
         }
         if (v) {
-          this.time.delayedCall(240, () => {
-            if (!v.scene) return;
+          this.time.delayedCall(hidden ? duration : 240, () => {
+            if (!v.scene || this.unitViews.get(e.uid) !== v) return;
+            if (e.t === 'hiddenMerged') {
+              const x = v.tx, y = v.ty - 20;
+              v.setVisible(true);
+              v.pop();
+              sfx.skill();
+              sfx.merge();
+              fx.puff(ART.fx2.glow, x, y, 150, { tint: COL.goldLight, dur: 780, grow: 1.6, blend: true });
+              fx.burst(x, y, COL.goldLight, 30, 145, 22, 900);
+              fx.ring(x, y, COL.goldLight, 24, 148, 760, 6);
+              fx.ring(x, y, COL.ivory, 14, 100, 580, 4);
+              fx.banner('숨은 토끼 발견!', TXT.gold, 58, 1700, BOARD_MID_Y - 155);
+              fx.banner(UNIT_BY_ID[e.defId].name, TXT.main, 42, 1700, BOARD_MID_Y - 89);
+              return;
+            }
             fx.burst(v.tx, v.ty - 20, 0xffd34d, 16, 70, 18, 600);
             fx.ring(v.tx, v.ty - 20, 0xffe08a, 16, 80, 500, 5);
             fx.floatText(v.tx, v.ty - 70, '★'.repeat(e.star), '#ffe066', 40, 50, 1100);
