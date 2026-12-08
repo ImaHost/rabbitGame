@@ -86,8 +86,8 @@ for (let i = 0; i < runs; i++) {
         if (e.flying) continue;
         const w = nextWall(r, e);
         if (w && w.pos.kind === 'board' && e.y > w.pos.row - BLOCK_WINDOW + 1e-6 && (before.get(e.uid) ?? -9) <= w.pos.row - BLOCK_WINDOW + 1e-6) fail(`${e.defId} walked through a wall`);
-        // an engaged enemy that is not moving while there is room ahead = frozen queue
-        if (e.blockedBy !== null && !e.inContact && e.frozenUntil < r.s.time && before.has(e.uid) && before.get(e.uid) === e.y && e.slowPct < 1) {
+        // 교전 중인데 앞이 비었는데도 안 움직이는 적 = 멈춘 줄. 패배로 전투가 끝난 틱은 뒤쪽 적이 원래 안 움직이므로 제외
+        if (r.s.phase === 'battle' && e.blockedBy !== null && !e.inContact && e.frozenUntil < r.s.time && before.has(e.uid) && before.get(e.uid) === e.y && e.slowPct < 1) {
           const ahead = r.s.enemies.filter(o => !o.flying && o.lane === e.lane && o.y > e.y && !o.dead).sort((a, b) => a.y - b.y)[0];
           if (!ahead || ahead.y - e.y > QUEUE_GAP + 1e-6) fail(`frozen engaged ${e.defId} at y=${e.y.toFixed(2)}`);
         }
