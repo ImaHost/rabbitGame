@@ -83,7 +83,11 @@ export interface UnitDef {
   job: string;                       // bunny job title shown with the name (e.g. '방패병')
   look: UnitLook;
   flavor: string;                    // short Korean concept line
+  hidden?: boolean;                  // SYS-001: never in the shop; only made by a HIDDEN_RECIPES combine
 }
+
+/** SYS-001 hidden recipe: owning `a` and `b` both at `star` combines them into `result` at `resultStar`. */
+export interface HiddenRecipe { a: string; b: string; star: Star; resultStar: Star; result: string }
 
 export interface EnemyDef {
   id: string;
@@ -278,6 +282,7 @@ export type GameEvent =
   | { t: 'shopRolled' }
   | { t: 'bought'; uid: number; defId: string }
   | { t: 'merged'; uid: number; star: Star; consumed: number[] }
+  | { t: 'hiddenMerged'; uid: number; defId: string; consumed: number[] }   // SYS-001: new uid, at the first ingredient's cell
   | { t: 'sold'; uid: number; gold: number }
   | { t: 'itemBought'; itemUid: number; defId: string }
   | { t: 'itemEquipped'; itemUid: number; unitUid: number }

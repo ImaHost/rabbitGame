@@ -1,4 +1,4 @@
-import type { UnitDef } from '../types';
+import type { HiddenRecipe, UnitDef } from '../types';
 
 // 1★ stats. Star multipliers live in constants.ts (STAR_STAT_MULT, STAR_SKILL_MULT is baked into skill.values).
 export const UNITS: UnitDef[] = [
@@ -164,6 +164,21 @@ export const UNITS: UnitDef[] = [
     look: { fur: '#fff8e8', furShade: '#f8d8c8', ears: 'lop', eyes: '#c09030', outfit: '#f4f0ff', outfit2: '#e8c060', headgear: 'queenCrown', prop: 'moonScepter' },
     flavor: '달에서 내려온 토끼 마을의 여왕.',
   },
+  // ---- SYS-001 hidden units: not in any shop pool, only from HIDDEN_RECIPES
+  {
+    id: 'danggeun', name: '당근대장', job: '당근 포격수', rarity: 'legendary', role: 'shooter', hidden: true,
+    hp: 260, atk: 34, atkInterval: 0.8, range: 4.0, block: 2, damageType: 'physical', maxMana: 70, canHitAir: true,
+    skill: { id: 'volley', name: '당근 포격', values: [1.6, 2.4, 4.0],
+      desc: '공격력 배율로 3연발', star3Desc: '당근이 같은 레인의 적을 관통' },
+    look: { fur: '#f4ead8', furShade: '#f0c0a8', ears: 'up', eyes: '#5a3a2a', outfit: '#e2a23a', outfit2: '#4f8a4a', headgear: 'helmet', prop: 'slingshot' },
+    flavor: '방패병과 새총수가 힘을 합친 숨은 대장. 당근 포탄을 쏜다.',
+  },
+];
+
+/** SYS-001 hidden recipes (data only; the merge step in run.ts reads this). */
+export const HIDDEN_RECIPES: HiddenRecipe[] = [
+  // 3★ 두 마리를 쓰는 후반 보상. 2★+2★→2★는 초반에 너무 강했고(보통 16%→64%), →1★은 성장이 막혀 오히려 약했다.
+  { a: 'rina', b: 'momo', star: 3, resultStar: 2, result: 'danggeun' }, // 콩떡 3★ + 도토리 3★ → 당근대장 2★
 ];
 
 /** Units in the shop pool from the first run; the rest are unlocked by meta buildings (MetaEffect.unlockUnits). */

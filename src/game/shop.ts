@@ -54,16 +54,16 @@ export function highestOddsRarity(odds: Readonly<Record<Rarity, number>>): Rarit
   return best;
 }
 
-/** Every unit of a rarity (all 20 bunnies; ignores unlocks). */
+/** Every shop unit of a rarity (ignores unlocks; hidden units excluded). */
 export function unitsOfRarity(r: Rarity): UnitDef[] {
-  return UNITS.filter(u => u.rarity === r);
+  return UNITS.filter(u => u.rarity === r && !u.hidden);
 }
 
 /** Per-run shop pool by rarity, restricted to the unlocked unit ids. */
 export function buildPool(unlockedIds: readonly string[]): Record<Rarity, UnitDef[]> {
   const set = new Set(unlockedIds);
   const out = {} as Record<Rarity, UnitDef[]>;
-  for (const r of RARITIES) out[r] = UNITS.filter(u => u.rarity === r && set.has(u.id));
+  for (const r of RARITIES) out[r] = UNITS.filter(u => u.rarity === r && !u.hidden && set.has(u.id));
   return out;
 }
 

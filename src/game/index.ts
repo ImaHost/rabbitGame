@@ -11,7 +11,7 @@ export { STAGES, STAGE1 } from './data/stage1';
 export { RELICS, RELIC_BY_ID, UPGRADES, UPGRADE_BY_ID, BUILDINGS, BUILDING_BY_ID } from './data/meta';
 export { ITEMS, ITEM_BY_ID } from './data/items';
 export { ITEMS_PER_UNIT, BAG_SLOTS } from './constants';
-export { STARTER_UNIT_IDS } from './data/units';
+export { STARTER_UNIT_IDS, HIDDEN_RECIPES } from './data/units';
 export * as C from './constants';
 export { wavePreview, type LanePreview, type LanePreviewItem } from './preview';
 export { COMBO_INFO } from './types';

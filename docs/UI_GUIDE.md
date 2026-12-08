@@ -7,6 +7,7 @@
 - `drainEvents(): GameEvent[]` — 연출용 이벤트. v0.9 추가: `killGold`(적 처치 골드), `reinforced`(전투 중 투입)
 - 조작: `rollDice`, `buy`, `rerollShop`, `levelUpShop`, `move`, `sell`, `buyItem`, `equipItem`, `startBattle`, `chooseRelic`
 - v0.9부터 전투 중에도 `buy`, `rerollShop`, `levelUpShop`, `buyItem`, 대기석 유닛의 `sell`과 빈 칸으로의 `move`가 됩니다. 전투 중인 유닛은 옮기거나 팔 수 없습니다.
+- SYS-001 히든 조합: 콩떡 3★ + 도토리 3★가 모이면 자동으로 숨은 토끼 `danggeun`(당근대장) 2★가 됩니다(`HIDDEN_RECIPES`). 이벤트 `hiddenMerged { uid, defId, consumed }` — 새 uid가 재료 한 마리 칸(보드 우선)에 생기고 재료 둘은 사라집니다. 지금은 화면이 일반 생성·삭제로만 처리하니, 발견 연출(별 합성보다 큰 효과·효과음·"숨은 토끼 발견!" 문구)이 필요합니다. `UnitDef.hidden === true`인 토끼는 상점에 나오지 않으니 시너지 구성원 목록(`hud.ts`의 members) 같은 도감성 표시에서는 숨겨 주세요. 당근대장은 수채화 그림이 없어 절차 그림으로 나옵니다.
 
 ## 화면
 | 화면 | 파일 | 상태 | 고칠 점 |

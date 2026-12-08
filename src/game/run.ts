@@ -6,7 +6,7 @@ import type {
   RunSnapshot, ShopOffer, SpawnDef, StageDef, Star, UnitDef, UnitInstance,
 } from './types';
 import { LANES, RARITIES, ROWS } from './types';
-import { UNIT_BY_ID } from './data/units';
+import { HIDDEN_RECIPES, UNIT_BY_ID } from './data/units';
 import { ITEMS, ITEM_BY_ID } from './data/items';
 import { ENEMY_BY_ID } from './data/enemies';
 import { STAGES } from './data/stage1';
@@ -302,8 +302,31 @@ export class Run implements RunController {
         }
         if (merged) break;
       }
-      if (!merged) return;
+      if (!merged && !this.combineHidden()) return;
     }
+  }
+
+  /** SYS-001: first matching HIDDEN_RECIPES entry → a new resultStar hidden unit (new uid) in an ingredient's cell, board first. */
+  private combineHidden(): boolean {
+    const battle = this.s.phase === 'battle';
+    const boardFirst = (x: UnitRt, y: UnitRt) =>
+      (x.pos.kind === 'board' ? 0 : 1) - (y.pos.kind === 'board' ? 0 : 1) || x.uid - y.uid;
+    const pick = (defId: string, star: Star) => this.s.units
+      .filter(u => u.defId === defId && u.star === star && !(battle && u.pos.kind === 'board'))
+      .sort(boardFirst)[0];
+    for (const r of HIDDEN_RECIPES) {
+      const a = pick(r.a, r.star), b = pick(r.b, r.star);
+      if (!a || !b) continue;
+      const u = this.makeUnit(r.result, r.resultStar, [a, b].sort(boardFirst)[0].pos, a.invested + b.invested);
+      u.items.push(...a.items, ...b.items);
+      this.capItems(u);
+      this.recomputeUnit(u);
+      this.s.units = this.s.units.filter(x => x !== a && x !== b);
+      this.s.units.push(u);
+      this.emit({ t: 'hiddenMerged', uid: u.uid, defId: u.defId, consumed: [a.uid, b.uid] });
+      return true;
+    }
+    return false;
   }
 
   // =========================================================================== dice
