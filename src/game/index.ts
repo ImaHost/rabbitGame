@@ -15,7 +15,7 @@ export { STARTER_UNIT_IDS, HIDDEN_RECIPES } from './data/units';
 export * as C from './constants';
 export { wavePreview, type LanePreview, type LanePreviewItem } from './preview';
 export { COMBO_INFO } from './types';
-export { SYNERGIES, SYNERGY_BY_ID, synergyOfRole, computeSynergies, type SynergyDef } from './data/synergies';
+export { SYNERGIES, SYNERGY_BY_ID, synergyOfRole, synergyOfOrigin, computeSynergies, type SynergyDef } from './data/synergies';
 export { SPAWN_Y, BASE_LINE, QUEUE_GAP } from './combat';
 
 /** Starts a run in phase 'prep', wave 1 (dice rolled, gold credited, shop filled). */

@@ -3,7 +3,7 @@ import type { HiddenRecipe, UnitDef } from '../types';
 // 1★ stats. Star multipliers live in constants.ts (STAR_STAT_MULT, STAR_SKILL_MULT is baked into skill.values).
 export const UNITS: UnitDef[] = [
   {
-    id: 'rina', name: '콩떡', job: '방패병', rarity: 'common', role: 'guard',
+    id: 'rina', name: '콩떡', job: '방패병', rarity: 'common', role: 'guard', origin: 'village',
     hp: 260, atk: 10, atkInterval: 1.0, range: 1.1, block: 2, damageType: 'physical', maxMana: 60, canHitAir: false,
     skill: { id: 'shieldUp', name: '방패 올리기', values: [0.4, 0.5, 0.6], duration: 3,
       desc: '3초 동안 받는 피해 감소', star3Desc: '양옆 칸 아군에도 적용' },
@@ -11,7 +11,7 @@ export const UNITS: UnitDef[] = [
     flavor: '마을 울타리를 지키는 막내 방패병. 당근 문양 방패가 자랑이다.',
   },
   {
-    id: 'momo', name: '도토리', job: '새총수', rarity: 'common', role: 'shooter',
+    id: 'momo', name: '도토리', job: '새총수', rarity: 'common', role: 'shooter', origin: 'meadow',
     hp: 100, atk: 12, atkInterval: 0.8, range: 3.5, block: 1, damageType: 'physical', maxMana: 80, canHitAir: true,
     skill: { id: 'volley', name: '연속 사격', values: [1.0, 1.5, 2.5],
       desc: '공격력 배율로 3연발', star3Desc: '화살이 같은 레인의 적을 관통' },
@@ -19,7 +19,7 @@ export const UNITS: UnitDef[] = [
     flavor: '도토리를 탄알 삼아 날리는 장난꾸러기.',
   },
   {
-    id: 'haru', name: '솔잎', job: '숲 궁수', rarity: 'rare', role: 'shooter',
+    id: 'haru', name: '솔잎', job: '숲 궁수', rarity: 'rare', role: 'shooter', origin: 'sky',
     hp: 110, atk: 16, atkInterval: 0.8, range: 4.0, block: 1, damageType: 'physical', maxMana: 70, canHitAir: true,
     skill: { id: 'poisonArrow', name: '독화살', values: [0.6, 0.9, 1.5], duration: 5,
       desc: '5초 동안 공격력 배율의 초당 독 피해', star3Desc: '중독된 적이 죽으면 주변으로 독 전염' },
@@ -27,7 +27,7 @@ export const UNITS: UnitDef[] = [
     flavor: '숲 가장자리를 지키는 과묵한 궁수.',
   },
   {
-    id: 'sora', name: '민들레', job: '약초 치유사', rarity: 'rare', role: 'support',
+    id: 'sora', name: '민들레', job: '약초 치유사', rarity: 'rare', role: 'support', origin: 'meadow',
     hp: 120, atk: 8, atkInterval: 1.0, range: 3.0, block: 1, damageType: 'magic', maxMana: 60, canHitAir: true,
     skill: { id: 'heal', name: '치유의 기도', values: [120, 200, 350],
       desc: '체력 비율이 가장 낮은 아군 회복', star3Desc: '웨이브당 한 번 마을 체력 1 회복' },
@@ -35,7 +35,7 @@ export const UNITS: UnitDef[] = [
     flavor: '약초밭을 돌보는 상냥한 치유사.',
   },
   {
-    id: 'mio', name: '눈꽃', job: '서리 마법사', rarity: 'magic', role: 'mage',
+    id: 'mio', name: '눈꽃', job: '서리 마법사', rarity: 'magic', role: 'mage', origin: 'sky',
     hp: 120, atk: 22, atkInterval: 1.2, range: 3.0, block: 1, damageType: 'magic', maxMana: 80, canHitAir: true,
     skill: { id: 'frostNova', name: '서리 폭발', values: [2.0, 3.0, 5.0], duration: 2,
       desc: '대상 주변 3×3 범위 마법 피해 + 30% 둔화', star3Desc: '맞은 적 1초 빙결' },
@@ -43,7 +43,7 @@ export const UNITS: UnitDef[] = [
     flavor: '겨울에 태어난 서리 마법사. 추위를 안 탄다.',
   },
   {
-    id: 'akane', name: '먹물', job: '그림자 닌자', rarity: 'magic', role: 'assassin',
+    id: 'akane', name: '먹물', job: '그림자 닌자', rarity: 'magic', role: 'assassin', origin: 'night',
     hp: 150, atk: 26, atkInterval: 0.9, range: 1.5, block: 1, damageType: 'physical', maxMana: 60, canHitAir: true,
     skill: { id: 'shadowStep', name: '그림자 도약', values: [3.0, 4.5, 7.5],
       desc: '마을에 가장 가까운 적에게 순간이동해 일격', star3Desc: '처치하면 즉시 다시 시전 (최대 3번)' },
@@ -51,7 +51,7 @@ export const UNITS: UnitDef[] = [
     flavor: '밤의 정찰병. 붉은 머플러가 표식.',
   },
   {
-    id: 'sera', name: '번쩍', job: '번개 술사', rarity: 'unique', role: 'mage',
+    id: 'sera', name: '번쩍', job: '번개 술사', rarity: 'unique', role: 'mage', origin: 'sky',
     hp: 140, atk: 30, atkInterval: 1.1, range: 3.5, block: 1, damageType: 'magic', maxMana: 90, canHitAir: true,
     skill: { id: 'chainLightning', name: '연쇄 번개', values: [1.5, 2.25, 3.75],
       desc: '적 5명에게 튕기는 번개', star3Desc: '10명에게 튕김' },
@@ -59,7 +59,7 @@ export const UNITS: UnitDef[] = [
     flavor: '번개를 부르는 술사. 성격이 급하다.',
   },
   {
-    id: 'noa', name: '복실', job: '행운 상인', rarity: 'unique', role: 'support',
+    id: 'noa', name: '복실', job: '행운 상인', rarity: 'unique', role: 'support', origin: 'village',
     hp: 160, atk: 18, atkInterval: 1.0, range: 3.0, block: 1, damageType: 'physical', maxMana: 100, canHitAir: true,
     skill: { id: 'invest', name: '투자', values: [1, 1, 2],
       desc: '다음 준비 페이즈에 주사위 1개 추가 (웨이브당 1번)', star3Desc: '주사위 2개 추가' },
@@ -67,7 +67,7 @@ export const UNITS: UnitDef[] = [
     flavor: '네잎클로버를 파는 떠돌이 상인. 계산이 제일 빠르다.',
   },
   {
-    id: 'astra', name: '은하', job: '별빛 현자', rarity: 'legendary', role: 'mage',
+    id: 'astra', name: '은하', job: '별빛 현자', rarity: 'legendary', role: 'mage', origin: 'night',
     hp: 180, atk: 40, atkInterval: 1.2, range: 4.0, block: 1, damageType: 'magic', maxMana: 120, canHitAir: true,
     skill: { id: 'meteorShower', name: '유성우', values: [1.5, 2.25, 3.75],
       desc: '무작위 적에게 운석 8발', star3Desc: '16발 + 1초 기절' },
@@ -75,7 +75,7 @@ export const UNITS: UnitDef[] = [
     flavor: '마을의 수호 현자. 밤하늘을 내려 부른다.',
   },
   {
-    id: 'chrono', name: '초침', job: '시계 마법사', rarity: 'legendary', role: 'control',
+    id: 'chrono', name: '초침', job: '시계 마법사', rarity: 'legendary', role: 'control', origin: 'night',
     hp: 210, atk: 34, atkInterval: 1.0, range: 3.5, block: 1, damageType: 'magic', maxMana: 110, canHitAir: true,
     skill: { id: 'timeStop', name: '시간 정지', values: [3, 3.5, 4],
       desc: '모든 적을 몇 초간 정지', star3Desc: '정지 중 받는 피해 +50%' },
@@ -85,7 +85,7 @@ export const UNITS: UnitDef[] = [
 
   // ===================== v0.6: 10 more bunnies (start LOCKED; unlocked by 토끼 학교 / 도서관 buildings) =====================
   {
-    id: 'gamja', name: '감자', job: '쟁기 농부', rarity: 'common', role: 'guard',
+    id: 'gamja', name: '감자', job: '쟁기 농부', rarity: 'common', role: 'guard', origin: 'meadow',
     hp: 300, atk: 9, atkInterval: 1.1, range: 1.1, block: 2, damageType: 'physical', maxMana: 70, canHitAir: false,
     skill: { id: 'groundStomp', name: '땅 구르기', values: [1.5, 2.25, 3.75], duration: 0.8,
       desc: '주변 1.5칸 적에게 공격력 배율 피해 + 0.8초 기절', star3Desc: '기절 1.5초' },
@@ -93,7 +93,7 @@ export const UNITS: UnitDef[] = [
     flavor: '당근밭을 일구는 듬직한 농부. 쟁기를 방패처럼 쓴다.',
   },
   {
-    id: 'jwinun', name: '쥐눈이', job: '들판 척후', rarity: 'common', role: 'assassin',
+    id: 'jwinun', name: '쥐눈이', job: '들판 척후', rarity: 'common', role: 'assassin', origin: 'meadow',
     hp: 120, atk: 14, atkInterval: 0.7, range: 1.5, block: 1, damageType: 'physical', maxMana: 50, canHitAir: true,
     skill: { id: 'quickStab', name: '연속 찌르기', values: [1.2, 1.8, 3.0],
       desc: '대상을 공격력 배율로 2번 찌름', star3Desc: '4번 찌름' },
@@ -101,7 +101,7 @@ export const UNITS: UnitDef[] = [
     flavor: '풀숲에 숨어 다니는 날쌘 정찰병.',
   },
   {
-    id: 'hodu', name: '호두', job: '대장장이', rarity: 'rare', role: 'guard',
+    id: 'hodu', name: '호두', job: '대장장이', rarity: 'rare', role: 'guard', origin: 'village',
     hp: 380, atk: 13, atkInterval: 1.1, range: 1.1, block: 2, damageType: 'physical', maxMana: 70, canHitAir: false,
     skill: { id: 'fortify', name: '담금질', values: [0.3, 0.4, 0.5], duration: 4,
       desc: '4초 동안 받는 피해 감소 + 받은 근접 피해 30% 반사', star3Desc: '지속 중 막는 적 수 +1' },
@@ -109,7 +109,7 @@ export const UNITS: UnitDef[] = [
     flavor: '마을 대장간 주인. 망치 한 번에 갑옷이 휜다.',
   },
   {
-    id: 'somsatang', name: '솜사탕', job: '실뜨기 술사', rarity: 'rare', role: 'control',
+    id: 'somsatang', name: '솜사탕', job: '실뜨기 술사', rarity: 'rare', role: 'control', origin: 'village',
     hp: 120, atk: 12, atkInterval: 1.0, range: 3.0, block: 1, damageType: 'magic', maxMana: 70, canHitAir: true,
     skill: { id: 'snare', name: '실타래 묶기', values: [1.5, 2.0, 3.0],
       desc: '마을에 가장 가까운 적 2명을 몇 초간 묶음', star3Desc: '4명을 묶음' },
@@ -117,7 +117,7 @@ export const UNITS: UnitDef[] = [
     flavor: '털실로 무엇이든 묶어 버리는 수줍은 재봉사.',
   },
   {
-    id: 'bangul', name: '방울', job: '석궁수', rarity: 'magic', role: 'shooter',
+    id: 'bangul', name: '방울', job: '석궁수', rarity: 'magic', role: 'shooter', origin: 'sky',
     hp: 130, atk: 24, atkInterval: 1.1, range: 4.0, block: 1, damageType: 'physical', maxMana: 70, canHitAir: true,
     skill: { id: 'pierceBolt', name: '관통 화살', values: [2.0, 3.0, 5.0],
       desc: '같은 레인의 모든 적을 꿰뚫는 화살', star3Desc: '양옆 레인에도 발사' },
@@ -125,7 +125,7 @@ export const UNITS: UnitDef[] = [
     flavor: '방울 달린 모자의 명사수. 딸랑 소리가 나면 이미 늦었다.',
   },
   {
-    id: 'kkuldanji', name: '꿀단지', job: '양봉가', rarity: 'magic', role: 'support',
+    id: 'kkuldanji', name: '꿀단지', job: '양봉가', rarity: 'magic', role: 'support', origin: 'meadow',
     hp: 150, atk: 12, atkInterval: 1.0, range: 3.0, block: 1, damageType: 'magic', maxMana: 80, canHitAir: true,
     skill: { id: 'honeyBuff', name: '꿀 한 숟갈', values: [0.25, 0.35, 0.5], duration: 4,
       desc: '주변 2칸 아군의 공격 속도를 4초간 올림', star3Desc: '대상 아군 마나 +20' },
@@ -133,7 +133,7 @@ export const UNITS: UnitDef[] = [
     flavor: '벌들과 친한 양봉가. 늘 달콤한 냄새가 난다.',
   },
   {
-    id: 'bawi', name: '바위', job: '철갑 기사', rarity: 'unique', role: 'guard',
+    id: 'bawi', name: '바위', job: '철갑 기사', rarity: 'unique', role: 'guard', origin: 'village',
     hp: 520, atk: 20, atkInterval: 1.1, range: 1.1, block: 3, damageType: 'physical', maxMana: 80, canHitAir: false,
     skill: { id: 'shieldBash', name: '방패 강타', values: [2.0, 3.0, 5.0], duration: 1.2,
       desc: '막고 있는 모든 적에게 공격력 배율 피해 + 1.2초 기절', star3Desc: '주변 아군 3초간 받는 피해 40% 감소' },
@@ -141,7 +141,7 @@ export const UNITS: UnitDef[] = [
     flavor: '마을 기사단장. 한 번도 물러선 적이 없다.',
   },
   {
-    id: 'dalbit', name: '달빛', job: '쌍검사', rarity: 'unique', role: 'assassin',
+    id: 'dalbit', name: '달빛', job: '쌍검사', rarity: 'unique', role: 'assassin', origin: 'night',
     hp: 190, atk: 34, atkInterval: 0.8, range: 1.5, block: 1, damageType: 'physical', maxMana: 70, canHitAir: true,
     skill: { id: 'bladeDance', name: '달빛 검무', values: [1.0, 1.5, 2.5],
       desc: '사거리 3 안의 적 최대 5명을 순식간에 벰', star3Desc: '8명, 처치 1명당 마나 10 환급' },
@@ -149,7 +149,7 @@ export const UNITS: UnitDef[] = [
     flavor: '달밤에만 나타나는 떠돌이 검객.',
   },
   {
-    id: 'haneul', name: '하늘', job: '바람 궁수', rarity: 'legendary', role: 'shooter',
+    id: 'haneul', name: '하늘', job: '바람 궁수', rarity: 'legendary', role: 'shooter', origin: 'sky',
     hp: 170, atk: 38, atkInterval: 0.9, range: 4.5, block: 1, damageType: 'physical', maxMana: 100, canHitAir: true,
     skill: { id: 'arrowRain', name: '화살비', values: [1.0, 1.5, 2.5],
       desc: '적이 가장 많은 레인에 화살 8발을 퍼부음', star3Desc: '두 레인에 퍼부음' },
@@ -157,7 +157,7 @@ export const UNITS: UnitDef[] = [
     flavor: '바람을 읽는 전설의 궁수. 화살이 구름을 뚫는다.',
   },
   {
-    id: 'dalqueen', name: '달님', job: '달토끼 여왕', rarity: 'legendary', role: 'support',
+    id: 'dalqueen', name: '달님', job: '달토끼 여왕', rarity: 'legendary', role: 'support', origin: 'night',
     hp: 240, atk: 26, atkInterval: 1.0, range: 3.0, block: 1, damageType: 'magic', maxMana: 120, canHitAir: true,
     skill: { id: 'moonBlessing', name: '달의 축복', values: [0.3, 0.45, 0.7], duration: 3,
       desc: '모든 아군 최대 체력 비율 회복 + 3초간 받는 피해 30% 감소', star3Desc: '쓰러진 아군 1명 부활 (체력 50%)' },
@@ -166,7 +166,7 @@ export const UNITS: UnitDef[] = [
   },
   // ---- SYS-001 hidden units: not in any shop pool, only from HIDDEN_RECIPES
   {
-    id: 'danggeun', name: '당근대장', job: '당근 포격수', rarity: 'legendary', role: 'shooter', hidden: true,
+    id: 'danggeun', name: '당근대장', job: '당근 포격수', rarity: 'legendary', role: 'shooter', origin: 'village', hidden: true,
     hp: 260, atk: 34, atkInterval: 0.8, range: 4.0, block: 2, damageType: 'physical', maxMana: 70, canHitAir: true,
     skill: { id: 'volley', name: '당근 포격', values: [1.6, 2.4, 4.0],
       desc: '공격력 배율로 3연발', star3Desc: '당근이 같은 레인의 적을 관통' },

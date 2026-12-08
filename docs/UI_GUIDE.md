@@ -11,6 +11,8 @@
 
 - SYS-002 강화 도박: `enhanceQuote(uid) → { cost, chance } | null`(3★이면 null), `enhance(uid)`. 성공하면 별 +1, 실패하면 별 -1(1★은 유지). 준비 단계에선 모든 토끼, 전투 중엔 대기석 토끼만(판매와 같은 규칙). 이벤트 `enhanced { uid, ok, star }`. 강화 뒤 같은 별 3마리가 되면 바로 `merged`가 이어집니다.
 
+- SYS-003 출신: `UnitDef.origin`(`village`·`meadow`·`night`·`sky`, 이름은 `ORIGIN_LABEL`)이 직업과 별개인 두 번째 특성입니다. `SYNERGIES`가 10개가 됐고 뒤 4개(`village`·`meadow`·`night`·`sky`)가 출신 시너지입니다(`SynergyDef.origins`, 직업 시너지는 `roles`). 출신으로 시너지를 찾을 땐 `synergyOfOrigin(origin)`. 지금 시너지 패널은 3열 4줄로 그대로 그려지지만, 툴팁 구성원 목록은 `synergyOfRole`만 봐서 출신 시너지에선 비어 있습니다.
+
 ## 화면
 | 화면 | 파일 | 상태 | 고칠 점 |
 | --- | --- | --- | --- |

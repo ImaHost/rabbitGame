@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIFFICULTY_MULT, ITEM_PRICE } from '../src/game/constants';
 import { blockCount, unitBlock } from '../src/game/combat';
+import { MEADOW_ASPD, VILLAGE_HP } from '../src/game/data/synergies';
 import { MSG, type Run, type UnitRt } from '../src/game/run';
 import {
   BUILDINGS, BUILDING_BY_ID, ITEMS, ITEM_BY_ID, STARTER_UNIT_IDS, SYNERGIES, UNIT_BY_ID, UPGRADES, UPGRADE_BY_ID,
@@ -159,7 +160,7 @@ describe('v0.6 skills', () => {
     expect(near.hasteUntil).toBeCloseTo(r.s.time + 4);
     expect(far.hasteUntil).toBe(0);
     expect(near.mana).toBe(10 + 20); // its own attack this step + 20
-    expect(near.attackCooldown).toBeCloseTo(0.8 / 1.5); // attacked right after the buff
+    expect(near.attackCooldown).toBeCloseTo(0.8 / (1.5 * (1 + MEADOW_ASPD[0]))); // 버프 직후 공격, 꿀단지·도토리 들판 시너지(SYS-003)도 곱해짐
   });
   it('shieldBash: every held enemy takes atk×v and is stunned 1.2 s; 3★ guards allies within 1.5 cells', () => {
     const r = mkRun(TANKY);
@@ -266,7 +267,7 @@ describe('v0.6 skills', () => {
 
 describe('v0.6 synergies', () => {
   it('six synergies, one per role', () => {
-    expect(SYNERGIES.map(s => s.id)).toEqual(['guardian', 'hunter', 'arcane', 'healer', 'shadow', 'chrono']);
+    expect(SYNERGIES.map(s => s.id)).toEqual(['guardian', 'hunter', 'arcane', 'healer', 'shadow', 'chrono', 'village', 'meadow', 'night', 'sky']);
     const r = mkRun();
     expect(r.getState().synergies.map(s => s.id)).toEqual(SYNERGIES.map(s => s.id));
   });
@@ -289,7 +290,7 @@ describe('v0.6 synergies', () => {
     ['gamja', 'hodu', 'bawi'].forEach((id, i) => r4.debugAddUnit(id, 1, board(i + 1, 3)));
     r4.debugStartBattle([]);
     expect(g4.dmgTaken).toBeCloseTo(0.8);
-    expect(g4.maxHp).toBe(Math.round(260 * 1.6));
+    expect(g4.maxHp).toBe(Math.round(260 * 1.6 * (1 + VILLAGE_HP[0]))); // 콩떡·호두·바위 = 마을 3마리(SYS-003)
   });
   it('shadow: assassins crit +20% and crit damage +0.3', () => {
     const r = mkRun(TANKY);

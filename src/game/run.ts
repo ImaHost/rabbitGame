@@ -602,7 +602,7 @@ export class Run implements RunController {
 
   /** Battle buffs for one unit that joins the board mid-wave (synergy tiers stay as they were at wave start). */
   private applySynergyTo(u: UnitRt): void {
-    const m = synergyMods(UNIT_BY_ID[u.defId].role, this.s.synergies);
+    const m = synergyMods(UNIT_BY_ID[u.defId].role, UNIT_BY_ID[u.defId].origin, this.s.synergies);
     u.maxHp = Math.round(u.maxHp * m.hp); u.hp = u.maxHp;
     u.atk = Math.round(u.atk * m.atk);
     u.aspd *= m.aspd; u.manaMult *= m.mana; u.crit += m.crit;
@@ -625,7 +625,7 @@ export class Run implements RunController {
     for (const u of this.s.units) {
       if (u.pos.kind !== 'board') continue;
       const def = UNIT_BY_ID[u.defId];
-      const m = synergyMods(def.role, this.s.synergies);
+      const m = synergyMods(def.role, def.origin, this.s.synergies);
       u.maxHp = Math.round(u.maxHp * m.hp); u.hp = u.maxHp;
       u.atk = Math.round(u.atk * m.atk);
       u.aspd *= m.aspd; u.manaMult *= m.mana; u.crit += m.crit;

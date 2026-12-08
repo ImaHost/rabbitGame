@@ -48,7 +48,8 @@ export const BASE_CRIT = 0.1, CRIT_MULT = 1.8;   // physical basic attacks can c
 export const HP_GROWTH = 1.12;
 export const ATK_GROWTH = 1.06;                 // enemy damage vs units grows per wave too (walls must hold)
 export const ELITE_ATK_MULT = 2;
-export const DIFFICULTY_MULT: Record<Difficulty, number> = { easy: 1.16, normal: 1.38, hard: 1.9 }; // v0.9 (kill gold; easy is meant to be easy: ~65% first-run clear)
+// v0.9 → SYS-001~003(히든 조합·강화·출신 시너지)로 쉬워진 만큼 올림 (2026-12-08). easy: ~60–65% first-run clear
+export const DIFFICULTY_MULT: Record<Difficulty, number> = { easy: 1.22, normal: 1.43, hard: 2.12 };
 export const ELITE_HP_MULT = 5, ELITE_BASE_DAMAGE = 3, ELITE_SCALE = 1.4;
 
 // ---- shards (meta currency) ----

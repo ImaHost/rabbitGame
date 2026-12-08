@@ -16,7 +16,10 @@ export const RARITY_COLOR: Record<Rarity, number> = {
 };
 
 export type Role = 'guard' | 'shooter' | 'mage' | 'support' | 'assassin' | 'control';
-export type SynergyId = 'guardian' | 'hunter' | 'arcane' | 'healer' | 'shadow' | 'chrono';
+/** SYS-003 출신: 직업(role) 말고 두 번째 특성. 같은 출신 토끼가 모이면 출신 시너지. */
+export type Origin = 'village' | 'meadow' | 'night' | 'sky';
+export const ORIGIN_LABEL: Record<Origin, string> = { village: '마을', meadow: '들판', night: '밤', sky: '하늘' };
+export type SynergyId = 'guardian' | 'hunter' | 'arcane' | 'healer' | 'shadow' | 'chrono' | Origin;
 export interface SynergyState { id: SynergyId; count: number; tier: number; need: number[]; }
 export const ROLE_LABEL: Record<Role, string> = {
   guard: '방패', shooter: '사격', mage: '마법', support: '지원', assassin: '암살', control: '제어',
@@ -71,6 +74,7 @@ export interface UnitDef {
   name: string;                      // Korean
   rarity: Rarity;
   role: Role;
+  origin: Origin;                    // SYS-003 출신
   hp: number;                        // 1★ values; ×1.8 at 2★, ×3.2 at 3★
   atk: number;
   atkInterval: number;               // seconds between basic attacks
