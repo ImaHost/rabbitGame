@@ -17,11 +17,11 @@ export class Fx {
 
   get tweens() { return this.scene.tweens; }
 
-  floatText(x: number, y: number, s: string, color: string, size = 22, rise = 44, dur = 750, stroke: string = INK_STROKE) {
+  floatText(x: number, y: number, s: string, color: string, size = 22, rise = 44, dur = 750, stroke: string = INK_STROKE, depth = FX_DEPTH + 50) {
     color = bright(color);
     if (this.floating > 70) return;
     this.floating++;
-    const t = this.scene.add.text(x, y, s, style(size, color, { bold: true, stroke, strokeThickness: 5 })).setOrigin(0.5).setDepth(FX_DEPTH + 50);
+    const t = this.scene.add.text(x, y, s, style(size, color, { bold: true, stroke, strokeThickness: 5 })).setOrigin(0.5).setDepth(depth);
     t.setScale(Math.max(0.6, 20 / size));
     this.tweens.add({ targets: t, scale: 1, duration: 120, ease: 'Back.out' });
     this.tweens.add({ targets: t, y: y - rise, duration: dur, ease: 'Cubic.out' });

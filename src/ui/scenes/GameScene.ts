@@ -134,7 +134,8 @@ export class GameScene extends Phaser.Scene {
     this.bench = new BenchFrame(this);
     this.shop = new ShopPanel(this, actions);
     this.action = new ActionBar(this, actions);
-    this.info = new InfoPanel(this, uid => this.sellUnit(uid));
+    this.info = new InfoPanel(this, uid => this.sellUnit(uid),
+      uid => this.act(c => c.enhance(uid)), uid => this.ctl?.enhanceQuote(uid) ?? null);
     this.relic = new RelicOverlay(this);
     this.odds = new OddsPopup(this);
     this.guide = new ComboGuide(this, () => this.field.hintGuide(false));
@@ -405,6 +406,7 @@ export class GameScene extends Phaser.Scene {
       case 'bought': sfx.buy(); break;
       case 'itemBought': sfx.buy(); break;
       case 'itemEquipped': sfx.merge(); break;
+      case 'enhanced': if (e.ok) sfx.merge(); else sfx.error(); break;
       case 'merged': sfx.merge(); break;
       case 'sold': sfx.sell(); break;
       case 'battleStart': sfx.waveStart(); break;
@@ -474,6 +476,29 @@ export class GameScene extends Phaser.Scene {
           const def = ITEM_BY_ID[st.units.find(u => u.uid === e.unitUid)?.items?.find(i => i.uid === e.itemUid)?.defId ?? ''];
           fx.floatText(v.x, v.y - 56, def ? `${def.name} 장착!` : '장착!', TXT.gold, 20, 34, 900);
           v.pop();
+        }
+        break;
+      }
+      case 'enhanced': {
+        const target = this.info.enhanceTarget(e.uid);
+        const pos = target ?? this.unitPos(e.uid);
+        if (!pos) break;
+        const { x, y } = pos;
+        const depth = target?.depth;
+        const labelY = y - (target ? 89 : 52);
+        if (e.ok) {
+          fx.sparks(x, y, COL.goldLight, 18, 100, depth);
+          fx.puff(ART.fx2.glow, x, y, 92, { tint: COL.goldLight, blend: true, dur: 480, depth });
+          fx.floatText(x, labelY, `강화 성공  ${'★'.repeat(e.star)}`, TXT.gold, 32, 38, 1200, INK_STROKE, depth);
+          this.unitViews.get(e.uid)?.pop();
+        } else {
+          this.cameras.main.shake(140, 0.0025);
+          for (const offset of [-24, 0, 24]) {
+            fx.puff('uix_dot', x + offset, y - Math.abs(offset) / 2, 50,
+              { tint: 0x5a5058, dur: 620, alpha: 0.78, grow: 1.8, depth });
+          }
+          const result = target && target.star > e.star ? '★-1' : `★${e.star}`;
+          fx.floatText(x, labelY, `강화 실패 · ${result}`, TXT.bad, 32, 38, 1200, INK_STROKE, depth);
         }
         break;
       }

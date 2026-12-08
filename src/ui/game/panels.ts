@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ART } from '../../art';
-import { C, COMBO_INFO, ITEM_BY_ID, ITEMS_PER_UNIT, RARITIES, RARITY_LABEL, RELIC_BY_ID, ROLE_LABEL, synergyOfRole, UNIT_BY_ID, type RunSnapshot, type UnitInstance } from '../../game';
+import { C, COMBO_INFO, ITEM_BY_ID, ITEMS_PER_UNIT, RARITIES, RARITY_LABEL, RELIC_BY_ID, ROLE_LABEL, synergyOfRole, UNIT_BY_ID, type RunController, type RunSnapshot, type UnitInstance } from '../../game';
 import { COL, COMBO_COL, SHOP_RARITY_COLOR, TXT, hexStr, style, text } from '../theme';
 import { Button, panel, rule, slice } from '../widgets';
 import { H, SHOP, W } from './layout';
@@ -30,18 +30,34 @@ export class InfoPanel {
   private hpText: Phaser.GameObjects.Text | null = null;
   private manaText: Phaser.GameObjects.Text | null = null;
   private sellBtn: Button | null = null;
+  private enhanceBtn: Button | null = null;
+  private enhanceNote: Phaser.GameObjects.Text | null = null;
+  private portrait: Phaser.GameObjects.Image | null = null;
+  private star = 0;
   uid = -1;
 
-  constructor(private scene: Phaser.Scene, private onSell: (uid: number) => void) {}
+  constructor(
+    private scene: Phaser.Scene,
+    private onSell: (uid: number) => void,
+    private onEnhance: (uid: number) => void,
+    private enhanceQuote: RunController['enhanceQuote'],
+  ) {}
 
   get isOpen() { return !!this.root; }
 
+  enhanceTarget(uid: number) {
+    if (this.uid !== uid || !this.portrait) return null;
+    return { x: this.portrait.x, y: this.portrait.y, depth: OVERLAY_DEPTH + 1, star: this.star };
+  }
+
   open(u: UnitInstance, st: Readonly<RunSnapshot>) {
+    const fadeIn = this.uid !== u.uid;
     this.close();
     const s = this.scene;
     const def = UNIT_BY_ID[u.defId];
     if (!def) return;
     this.uid = u.uid;
+    this.star = u.star;
     const pw = 1160, ph = 614, px = CX - pw / 2, py = (H - ph) / 2;
     const root = s.add.container(0, 0).setDepth(OVERLAY_DEPTH);
     const blocker = veil(s, 0.66, () => this.close());
@@ -53,7 +69,8 @@ export class InfoPanel {
     // portrait
     const pbx = px + 32, pby = py + 34;
     root.add(panel(s, pbx, pby, 160, 160, 'inset'));
-    root.add(s.add.image(pbx + 80, pby + 80, ART.portrait(def.id)).setDisplaySize(148, 148));
+    this.portrait = s.add.image(pbx + 80, pby + 80, ART.portrait(def.id)).setDisplaySize(148, 148);
+    root.add(this.portrait);
 
     // header
     const hx = pbx + 180;
@@ -126,19 +143,21 @@ export class InfoPanel {
     root.add(text(s, CX, py + 350, `“${def.flavor}”`, 22, TXT.main, { serif: true }));
 
     // buttons
-    const by = py + ph - 59;
-    const prep = st.phase === 'prep';
-    const refund = sellRefund(u);
-    this.sellBtn = new Button(s, CX - 145, by, 264, 66, `판매  +${refund}골드`, {
+    const by = py + ph - 78;
+    this.sellBtn = new Button(s, CX - 318, by, 264, 66, '', {
       skin: 'dark', textColor: TXT.bad, fontSize: 24, onClick: () => this.onSell(u.uid),
-      sub: prep ? undefined : '준비 단계에서만 가능', subSize: 22, subColor: TXT.main,
     });
-    this.sellBtn.setEnabled(prep);
-    const close = new Button(s, CX + 145, by, 264, 66, '닫기', { skin: 'dark', fontSize: 24, onClick: () => this.close() });
-    root.add([this.sellBtn, close]);
+    this.enhanceBtn = new Button(s, CX, by, 340, 66, '강화', {
+      skin: 'mint', fontSize: 26, sub: '', subSize: 22, onClick: () => this.onEnhance(u.uid),
+    });
+    this.enhanceNote = text(s, CX, by + 51, '', 22, TXT.bad);
+    const close = new Button(s, CX + 318, by, 264, 66, '닫기', { skin: 'dark', fontSize: 24, onClick: () => this.close() });
+    root.add([this.sellBtn, this.enhanceBtn, this.enhanceNote, close]);
 
-    root.setAlpha(0);
-    s.tweens.add({ targets: root, alpha: 1, duration: 120 });
+    if (fadeIn) {
+      root.setAlpha(0);
+      s.tweens.add({ targets: root, alpha: 1, duration: 120 });
+    }
     this.root = root;
     this.update(st);
   }
@@ -147,16 +166,26 @@ export class InfoPanel {
     if (!this.root) return;
     const u = st.units.find(x => x.uid === this.uid);
     if (!u) { this.close(); return; }
+    if (u.star !== this.star) { this.open(u, st); return; }
     const hp = `체력 ${Math.max(0, Math.round(u.hp))} / ${Math.round(u.maxHp)}${u.knockedOut ? '  (기절)' : ''}`;
     if (this.hpText && this.hpText.text !== hp) this.hpText.setText(hp);
     const mp = `마나 ${Math.round(u.mana)} / ${u.maxMana}`;
     if (this.manaText && this.manaText.text !== mp) this.manaText.setText(mp);
-    this.sellBtn?.setEnabled(st.phase === 'prep');
+    const allowed = st.phase === 'prep' || (st.phase === 'battle' && u.pos.kind === 'bench');
+    this.sellBtn?.setLabel(`판매  +${sellRefund(u)}골드`).setEnabled(allowed);
+    const quote = this.enhanceQuote(u.uid);
+    this.enhanceBtn?.setSub(quote ? `${quote.cost}골드 · 성공 ${Math.round(quote.chance * 100)}%` : '최고 단계');
+    this.enhanceBtn?.setEnabled(allowed && !!quote && st.gold >= quote.cost);
+    const risk = u.star === 1 ? '실패 시 1★ 유지' : '실패 시 ★-1';
+    const reason = !allowed ? '지금 강화할 수 없어요' : quote && st.gold < quote.cost ? '골드 부족' : '';
+    const note = quote ? [reason, risk].filter(Boolean).join(' · ') : '';
+    if (this.enhanceNote && this.enhanceNote.text !== note) this.enhanceNote.setText(note);
   }
 
   close() {
     this.root?.destroy();
     this.root = null; this.hpText = null; this.manaText = null; this.sellBtn = null;
+    this.enhanceBtn = null; this.enhanceNote = null; this.portrait = null;
     this.uid = -1;
   }
 }
